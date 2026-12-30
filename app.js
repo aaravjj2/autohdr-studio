@@ -134,6 +134,7 @@ function render() {
   else if (h === 'leaders') { r = 'leaders'; leadersPage(); }
   else if (h === 'story') { r = 'story'; storyPage(); }
   else if (h.startsWith('u-')) { r = 'leaders'; profilePage(h.slice(2)); }
+  else if (h === 'me' || h === 'you') { r = 'leaders'; profilePage('You'); }
   else if (h === 'darkroom') { feedPage(); darkroom(); }
   else { if (F.tool) F.tool = null; feedPage(); }
   setNav(r); scrollTo(0, 0);
@@ -164,7 +165,7 @@ function feedPage() {
   const tray = trayList(), dev = tray.filter(developing), t = F.tool && TOOL[F.tool];
   const nToday = allPosts().filter(p => age(p) < 1).length;
   const hp = !t && heroPost(), ha = hp && postAssets(hp)[0], ht = hp && TOOL[toolOf(hp)];
-  app.innerHTML = `${hp ? `<section class="hero" aria-label="Today’s top edit">${dv(ha, { p: RM ? 100 : 0, lazy: false, dev: true, alt: ha.o.alt })}<div class="hero-in wrap">
+  app.innerHTML = `${hp ? `<section class="hero" aria-label="Today’s top edit">${dv(ha, { p: RM ? 100 : 0, lazy: false, dev: true, alt: ha.o.alt, bp: 'bp2/' + ha.o.src.split('/').pop() })}<div class="hero-in wrap">
     <a class="credit" href="#u-${encodeURIComponent(hp.au)}">${av(hp.au)}<span><b>${esc(hp.au)}</b> · ${esc(ht?.name || '')} · today’s top edit</span></a>
     <h1>Every edit on AutoHDR, live.</h1>
     <a class="btn white lg" href="#tool-${ht?.id}" data-remix="${hp.id}">${ICON.remix}Recreate this look</a></div><span class="cue" aria-hidden="true"></span></section>` : ''}
@@ -267,7 +268,8 @@ function filterSheet() {
 function darkroom(startId) {
   let q = trayList().filter(p => developing(p) && !S.rates[p.id] && !p.mine);
   if (startId) { const p = POSTS()[startId]; if (p && (!developing(p) || p.mine)) { go('post-' + startId); return; } q = [p, ...q.filter(x => x.id !== startId)].filter(Boolean); }
-  q = q.slice(0, 5);
+  if (!startId && !q.slice(0, 5).some(p => devCount(p) >= NEED - 1)) { const nine = q.find(p => devCount(p) >= NEED - 1) || trayList().find(p => developing(p) && !p.mine && devCount(p) >= NEED - 1); if (nine) q = [q[0], nine, ...q.slice(1).filter(x => x.id !== nine.id)].filter(Boolean); }
+  q = q.slice(0, 5); const rated = [];
   const el = document.createElement('div'); el.className = 'dr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'The darkroom');
   document.body.append(el);
   let i = 0, done = 0;
@@ -281,14 +283,14 @@ function darkroom(startId) {
     <div class="dr-b"><div class="dr-card"><div style="position:relative" id="drp">${dv(a, { p: 0, lazy: false, dev: true, alt: a.o.alt })}<span class="pill pct">${n * 10}% developed</span><div class="live-badge" aria-hidden="true"></div></div>
     <div><div class="dr-who">${av(p.au)}<div class="t"><b>${esc(p.au)}</b> ${lvl(p.au)}<div class="dim" style="font-size:13px">${t ? esc(t.name) + ' · ' : ''}${ago(p.at)}${firstPost[p.au] === p.id ? ' · first post' : ''}</div></div></div>
     <div class="dr-meter"><span>Developing</span><span class="bar2"><i id="dm" style="width:${n / NEED * 100}%"></i></span><b id="pct">${n}/${NEED}</b></div><div class="rate" role="group" aria-label="Rate this edit">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><div class="burst" id="burst" aria-live="polite"></div></div></div></div>
-    <div class="dr-f">Each rating moves it ${Math.round(100 / NEED)}% closer to the live feed.${matchMedia('(hover:hover)').matches ? ' Keys 1 to 5 work too.' : ''}</div>`;
+    <div class="dr-f">Each rating moves it ${Math.round(100 / NEED)}% closer to the live feed.${matchMedia('(hover:hover)').matches && innerWidth > 700 ? ' Keys 1 to 5 work too.' : ''}</div>`;
     $('#drx', el).onclick = close;
     develop($('.dv', el), n / NEED * 100, RM ? 10 : 900);
     const rb = $$('.rate button', el); let armed = false; el.addEventListener('pointermove', () => armed = true, { once: true });
     rb.forEach((b, k) => { b.onmouseenter = () => { if (armed) rb.forEach((x, j) => x.classList.toggle('h', j <= k)); }; b.onmouseleave = () => { if (!$('.rate.locked', el)) rb.forEach(x => x.classList.remove('h')); };
       b.onclick = () => {
         rb.forEach((x, j) => x.classList.toggle('h', j <= k)); $('.rate', el).classList.add('locked');
-        S.rates[p.id] = k + 1; S.today++; save(); updRing(); done++;
+        S.rates[p.id] = k + 1; S.today++; save(); updRing(); done++; rated.push(p);
         const m = devCount(p), dvEl = $('.dv', el); $('#pct', el).textContent = `${m}/${NEED}`; $('#dm', el).style.width = (m / NEED * 100) + '%'; $('.pct', el).textContent = `${m * 10}% developed`;
         develop(dvEl, m / NEED * 100, RM ? 10 : 800);
         if (m >= NEED) { setTimeout(() => { dvEl.classList.add('flash'); $('#drp', el).classList.add('live'); $('.pct', el).textContent = 'Live'; $('#burst', el).textContent = `Your rating sent ${p.au}’s edit live for everyone.`; }, 750); xp(15, b); }
@@ -301,9 +303,12 @@ function darkroom(startId) {
     const streak = S.today >= GOAL ? S.streak + (S.stk === todayKey ? 0 : 1) : S.streak;
     if (S.today >= GOAL && S.stk !== todayKey) { S.stk = todayKey; S.streak = streak; save(); }
     el.innerHTML = `<div class="dr-h"><div class="pg">${q.map(() => '<i class="on"></i>').join('')}</div><button class="ib" id="drx" aria-label="Close">${ICON.x}</button></div>
-    <div class="dr-b"><div class="dr-end">${ringSVG().replace('<svg', '<svg class="endring" style="width:84px;height:84px;transform:rotate(-90deg)"')}<h2>${done ? (S.today >= GOAL ? 'Darkroom done for today' : `${done} developed`) : 'Nothing left to develop'}</h2>
+    <div class="dr-b"><div class="dr-end">${rated.length ? `<div class="devd" data-n="${rated.length}">${rated.map(r => { const m = devCount(r); return `<a href="#post-${r.id}" class="${m >= NEED ? 'is-live' : ''}">${dv(postAssets(r)[0], { p: 0, dev: true, lazy: false })}<span class="pill">${m >= NEED ? 'Live' : `${m * 10}%`}</span><small>${esc(r.au.split(' ')[0])}</small></a>`; }).join('')}</div>` : ringSVG().replace('<svg', '<svg class="endring" style="width:84px;height:84px;transform:rotate(-90deg)"')}<h2>${done ? (S.today >= GOAL ? 'Darkroom done for today' : `${done} developed`) : 'Nothing left to develop'}</h2>
     <p class="mute">${done ? `You helped ${done} photographer${done > 1 ? 's' : ''} get seen today. ${S.today >= GOAL ? `That’s a ${streak}-day streak.` : `${GOAL - S.today} more to keep your streak.`}` : 'Every new post has its ratings. Come back tomorrow, or post your own.'}</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" id="drb">Back to the feed</button><a class="btn mint" href="#tools">${ICON.upload}Post your own</a></div></div></div>`;
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${rated.length ? `<button class="btn mint" id="drs">${ICON.share}Share</button>` : ''}<button class="btn" id="drb">Back to the feed</button><a class="btn ${rated.length ? '' : 'mint'}" href="#tools">${ICON.upload}Post your own</a></div></div></div>`;
+    $$('.devd .dv', el).forEach((d, k) => setTimeout(() => develop(d, Math.min(100, devCount(rated[k]) / NEED * 100), RM ? 10 : 900), 120 * k));
+    $$('.devd a', el).forEach(a => a.addEventListener('click', () => { el.remove(); removeEventListener('keydown', key); }));
+    $('#drs', el)?.addEventListener('click', () => { const url = shareUrl('darkroom'), n = rated.filter(r => devCount(r) >= NEED).length, text = `I developed ${rated.length} new photo${rated.length > 1 ? 's' : ''} on AutoHDR${n ? `, and sent ${n} live` : ''}. Rate the next ones:`; if (navigator.share) navigator.share({ title: 'The AutoHDR darkroom', text, url }).catch(() => { }); else (navigator.clipboard?.writeText(text + ' ' + url) || Promise.reject()).then(() => toast('Link copied'), () => toast(url)); });
     $('#drx', el).onclick = close; $('#drb', el).onclick = close; $('a', el.lastElementChild).addEventListener('click', () => { el.remove(); removeEventListener('keydown', key); });
   };
   show();
@@ -561,9 +566,10 @@ function leadersPage() {
   app.innerHTML = `<div class="wrap"><div class="lb-h"><span class="tag" style="color:var(--gold)">${ICON.trophy}Season 1 · ${{ day: 'Today', week: 'This week', month: 'This month', all: 'All time' }[LB.win]}</span><h1>${b ? 'Top tool builders' : 'Top photographers'}</h1>
   <p>${b ? 'Builders climb when photographers post with their tools and rate the results.' : 'Ratings from the darkroom, likes, and every time someone recreates your edit. Today resets at midnight. All time never does.'}</p></div>
   <div class="lb-c"><div class="seg">${[['photographers', 'Photographers'], ['builders', 'Tool builders']].map(([k, l]) => `<button class="${LB.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div><div class="seg">${[['day', 'Today'], ['week', 'Week'], ['month', 'Month'], ['all', 'All time']].map(([k, l]) => `<button class="${LB.win === k ? 'on' : ''}" data-win="${k}">${l}</button>`).join('')}</div></div>
-  ${rows.length >= 3 ? `<div class="podium">${[1, 0, 2].map(i => { const r = rows[i]; const p = r.best[0]; const bt = b ? D.tools.filter(t => t.by === r.name).sort((x, y) => toolStats(y.id).n - toolStats(x.id).n)[0] : null; return `<a class="pod p${i + 1}" href="${bt ? `#tool-${bt.id}` : `#u-${encodeURIComponent(r.name)}`}">${dv(bt ? A[bt.creator] : postAssets(p)[0], { edge: false, dev: true, p: 0 }).replace('<div class="dv ', `<div data-in="pod-${LB.tab}-${LB.win}-${i}" class="dv `)}<div class="in"><span class="rk">${i + 1}</span>${b ? '' : av(r.name)}<b>${esc(r.name)}</b><span class="pts">${r.pts.toLocaleString()}</span><small>${b ? `${r.tools.size} tool${r.tools.size > 1 ? 's' : ''} · ${r.n} post${r.n > 1 ? 's' : ''} with them` : `${r.n} post${r.n > 1 ? 's' : ''} · recreated ${r.recs}×`}</small></div></a>`; }).join('')}</div>` : ''}
-  <div class="lb" role="list">${rows.slice(3, 20).map((r, i) => rowHTML(r, i + 4 + (!b && r.pts < myPts ? 1 : 0), b)).join('') || (rows.length < 3 ? `<div class="empty"><h3>Quiet so far</h3><p>No one has posted in this window yet. Be first.</p></div>` : '')}
-  ${b ? '' : `<div class="lr me" role="listitem"><span class="rk">${myRank}</span><span class="nm">${av('You')}<div><b>You ${lvl('You')}</b><span>${ahead ? `${(ahead.pts - myPts + 1).toLocaleString()} points to pass ${esc(ahead.name)}` : 'You’re on top'}</span></div></span><span class="th"></span><span class="pts">${myPts.toLocaleString()}<small>points</small></span></div>`}</div>
+  ${rows.length >= 3 ? `<div class="podium">${[0, 1, 2].map(i => { const r = rows[i]; const p = r.best[0]; const bt = b ? D.tools.filter(t => t.by === r.name).sort((x, y) => toolStats(y.id).n - toolStats(x.id).n)[0] : null; return `<a class="pod p${i + 1}" href="${bt ? `#tool-${bt.id}` : `#u-${encodeURIComponent(r.name)}`}">${dv(bt ? A[bt.creator] : postAssets(p)[0], { edge: false, dev: true, p: 0 }).replace('<div class="dv ', `<div data-in="pod-${LB.tab}-${LB.win}-${i}" class="dv `)}<div class="in"><span class="rk">${i + 1}</span>${b ? '' : av(r.name)}<b>${esc(r.name)}</b><span class="pts">${r.pts.toLocaleString()}</span><small>${b ? `${r.tools.size} tool${r.tools.size > 1 ? 's' : ''} · ${r.n} post${r.n > 1 ? 's' : ''} with them` : `${r.n} post${r.n > 1 ? 's' : ''} · recreated ${r.recs}×`}</small></div></a>`; }).join('')}</div>` : ''}
+  <div class="lb" role="list">${(() => { const meRow = b ? '' : `<div class="lr me" role="listitem"><span class="rk">${myRank}</span><span class="nm">${av('You')}<div><b>You ${lvl('You')}</b><span>${ahead ? `${(ahead.pts - myPts + 1).toLocaleString()} points to pass ${esc(ahead.name)}` : 'You’re on top'}</span></div></span><span class="th"></span><span class="pts">${myPts.toLocaleString()}<small>points</small></span></div>`;
+    const list = rows.slice(3, 20).map((r, i) => rowHTML(r, i + 4 + (!b && r.pts < myPts ? 1 : 0), b)); if (meRow) { const at = Math.max(0, Math.min(list.length, myRank - 4)); list.splice(at, 0, meRow); }
+    return list.join('') || (rows.length < 3 ? `<div class="empty"><h3>Quiet so far</h3><p>No one has posted in this window yet. Be first.</p></div>` : ''); })()}</div>
   <div class="how"><div><b>Get developed</b><p>New posts land in the darkroom. Ten ratings and yours is live for everyone. First posts always go to the front.</p></div><div><b>Get recreated</b><p>Every time someone taps Recreate on your edit and posts, you earn 5 points. That’s how a good edit keeps paying.</p></div><div><b>Stay on the board</b><p>Weekly winners get featured on AutoHDR’s Instagram. All-time ranks stay on your profile for good.</p></div></div></div>`;
   $$('[data-tab]').forEach(x => x.onclick = () => { LB.tab = x.dataset.tab; leadersPage(); });
   $$('[data-win]').forEach(x => x.onclick = () => { LB.win = x.dataset.win; leadersPage(); });
