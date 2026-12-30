@@ -34,9 +34,9 @@ main{position:relative;z-index:1;min-height:100dvh;padding-top:var(--top);paddin
 .ring{display:flex;align-items:center;gap:9px;padding:4px 12px 4px 4px;border:1px solid var(--line2);border-radius:999px;font-size:13px;color:var(--mute);background:rgba(10,10,10,.6);transition:border-color .2s}
 .ring:hover{border-color:rgba(48,212,241,.5);color:#fff}
 .ring svg{width:30px;height:30px;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:3}
-.ring .bg{stroke:rgba(255,255,255,.12)}
-.ring .fg{stroke:var(--mint);stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(48,212,241,.8));transition:stroke-dashoffset .6s}
+.ring circle,.dr-end circle{fill:none;stroke-width:3}
+circle.bg{stroke:rgba(255,255,255,.12)}
+circle.fg{stroke:var(--mint);stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(48,212,241,.8));transition:stroke-dashoffset .6s}
 .ring b{color:#fff;font-weight:600}
 .tabs{display:none}
 
@@ -426,3 +426,20 @@ body.recmode .crumbs,body.recmode .made,body.recmode footer,body.recmode .tinfo 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .media video,.screen video{opacity:0;transition:opacity .5s}
 .media video.on,.screen video.on{opacity:1}
+
+.screen>.dv,.screen>.ba{position:absolute;inset:0}
+.screen.tall{max-width:calc(74dvh * 9 / 16);margin:0 auto}
+.dr-meter{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin-top:12px}
+.dr-meter .bar2{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+.dr-meter .bar2 i{display:block;height:100%;background:var(--mint);box-shadow:0 0 10px var(--mint);transition:width .7s cubic-bezier(.3,.6,.3,1)}
+.dr-meter b{color:#fff;font-variant-numeric:tabular-nums}
+@media (max-width:900px){
+  .bar{gap:8px;margin:0 -16px;padding:10px 16px}
+  .bar .seg button{padding:6px 11px;font-size:13px}
+  .bar .sel{display:none}
+  .bar .btn{padding:0 12px}
+  .toast{bottom:auto;top:calc(var(--top) + 12px)}
+  .cta{background:linear-gradient(rgba(0,0,0,0),#000 22%);padding-top:22px}
+  .done-bar{background:#06191c}
+  .screen.tall{max-width:calc(56dvh * 9 / 16)}
+}

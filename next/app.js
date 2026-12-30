@@ -207,6 +207,7 @@ function fillGrid(reset) {
   wireCards(g); watchDevelop(g); autoVideos(g);
   if ($('#mb')) { const so = new IntersectionObserver(es => { if (es[0].isIntersecting) { so.disconnect(); shown += 18; fillGrid(); } }, { rootMargin: '600px' }); so.observe($('#mb')); cleaners.push(() => so.disconnect()); }
 }
+const isTall = a => { const d = a && window.DIM?.[thumb(a).split('/').pop()]; return d ? d[0] / d[1] < .8 : false; };
 function ratio(a) { const d = a && window.DIM?.[thumb(a).split('/').pop()]; if (d) { const r = d[0] / d[1]; return r < .7 ? '4/5' : `${d[0]}/${d[1]}`; } return a?.v ? '16/9' : '3/2'; }
 function mediaHTML(p, { big } = {}) {
   const as = postAssets(p), a = as[0]; if (!a) return '';
@@ -265,18 +266,18 @@ function darkroom(startId) {
     if (!q.length || i >= q.length) return end();
     const p = q[i], a = postAssets(p)[0], n = devCount(p), t = TOOL[toolOf(p)];
     el.innerHTML = `<div class="dr-h"><div class="pg">${q.map((_, k) => `<i class="${k < i ? 'on' : ''}"></i>`).join('')}</div><button class="ib" id="drx" aria-label="Close">${ICON.x}</button></div>
-    <div class="dr-b"><div class="dr-card"><div style="position:relative">${dv(a, { p: n / NEED * 100, cls: 'slow', lazy: false, alt: a.o.alt })}<span class="pill pct" id="pct">${n}/${NEED} ratings</span></div>
+    <div class="dr-b"><div class="dr-card"><div style="position:relative">${dv(a, { p: 0, lazy: false, alt: a.o.alt })}<span class="pill pct">${p.ty === 'shoot' ? 'Whole shoot' : a.v ? 'Video' : 'Photo'}</span></div>
     <div><div class="dr-who">${av(p.au)}<div class="t"><b>${esc(p.au)}</b> ${lvl(p.au)}<div class="dim" style="font-size:13px">${t ? esc(t.name) + ' · ' : ''}${ago(p.at)}${firstPost[p.au] === p.id ? ' · first post' : ''}</div></div></div>
-    <div class="rate" role="group" aria-label="Rate this edit">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><div class="burst" id="burst" aria-live="polite"></div></div></div></div>
-    <div class="dr-f">Your rating develops it ${Math.round(100 / NEED)}% further. Keys 1–5 work too.</div>`;
+    <div class="dr-meter"><span>Developing</span><span class="bar2"><i id="dm" style="width:${n / NEED * 100}%"></i></span><b id="pct">${n}/${NEED}</b></div><div class="rate" role="group" aria-label="Rate this edit">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><div class="burst" id="burst" aria-live="polite"></div></div></div></div>
+    <div class="dr-f">Each rating moves it ${Math.round(100 / NEED)}% closer to the live feed. Keys 1 to 5 work too.</div>`;
     $('#drx', el).onclick = close;
+    develop($('.dv', el), 100, RM ? 10 : 1100);
     const rb = $$('.rate button', el);
     rb.forEach((b, k) => { b.onmouseenter = () => rb.forEach((x, j) => x.classList.toggle('h', j <= k)); b.onmouseleave = () => rb.forEach(x => x.classList.remove('h'));
       b.onclick = () => {
         rb.forEach((x, j) => x.classList.toggle('h', j <= k)); $('.rate', el).classList.add('locked');
         S.rates[p.id] = k + 1; S.today++; save(); updRing(); done++;
-        const m = devCount(p), dvEl = $('.dv', el); $('#pct', el).textContent = `${m}/${NEED} ratings`;
-        dvEl.classList.add('dev'); dvEl.style.setProperty('--p', (m / NEED * 100) + '%');
+        const m = devCount(p), dvEl = $('.dv', el); $('#pct', el).textContent = `${m}/${NEED}`; $('#dm', el).style.width = (m / NEED * 100) + '%';
         if (m >= NEED) { setTimeout(() => { dvEl.classList.add('flash'); $('#burst', el).textContent = `Developed. ${p.au}’s edit is live for everyone.`; }, 700); xp(15, b); }
         else { $('#burst', el).textContent = `${NEED - m} more rating${NEED - m > 1 ? 's' : ''} and it goes live.`; xp(5, b); }
         setTimeout(() => { i++; show(); }, m >= NEED ? 1900 : 1300);
@@ -348,12 +349,13 @@ function toolPage(t) {
   const N = isT ? 8 : t.inputs.length;
   up = new Array(isT ? 0 : N).fill(null);
   const posts = allPosts().filter(p => toolOf(p) === t.id && !developing(p)).sort((a, b) => points(b) - points(a));
+  const uniq = []; const ua = new Set(); posts.forEach(p => { const k = postAssets(p)[0]?.id; if (!ua.has(k)) { ua.add(k); uniq.push(p); } }); posts.filter(p => !uniq.includes(p)).forEach(p => uniq.push(p));
   const dur = c?.o?.dur ? Math.round(c.o.dur) : 0;
   const same = []; t.inputs.forEach((x, k) => t.inputs.forEach((y, j) => { if (j > k && x.d === y.d) same.push([k, j]); }));
   const outLabel = { 'photo-models': 'Edited photos, same framing', 'photo-presets': 'Your photo with the new look', 'video-presets': `${dur}-second clip`, 'video-templates': `${dur}-second vertical tour` }[t.type];
   const inLabel = isT ? '8 to 25 listing photos' : t.inputs.length > 1 ? `${t.inputs.length} photos, in order` : t.type === 'photo-models' ? '1 photo or a bracket' : '1 finished photo';
   app.innerHTML = `<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><a href="#tools">Tools</a><span>/</span><a href="#tools-${t.type}">${TYPEP[t.type]}</a><span>/</span><span>${esc(t.name)}</span></nav>
-  <div class="tp"><div class="stage"><div class="screen" id="screen" style="aspect-ratio:${ratio(c)}">${stageHTML(t, c)}</div>${isV && !isT ? `<div class="tline" id="tline">${c.o.tl.map(([k, s, e]) => `<button data-k="${k}" style="flex:${e - s}" aria-label="Shot ${k + 1}, ${s.toFixed(1)} to ${e.toFixed(1)} seconds"><i></i><span>${k + 1}</span></button>`).join('')}</div>` : ''}</div>
+  <div class="tp"><div class="stage"><div class="screen ${isTall(c) ? 'tall' : ''}" id="screen" style="aspect-ratio:${ratio(c)}">${stageHTML(t, c)}</div>${isV && !isT ? `<div class="tline" id="tline">${c.o.tl.map(([k, s, e]) => `<button data-k="${k}" style="flex:${e - s}" aria-label="Shot ${k + 1}, ${s.toFixed(1)} to ${e.toFixed(1)} seconds"><i></i><span>${k + 1}</span></button>`).join('')}</div>` : ''}</div>
   <div class="tinfo">
     <div><div class="kind">${TYPES[t.type]}${rp ? ` · <span style="color:#fff">Recreating ${esc(rp.au)}’s edit</span>` : ''}</div><h1 style="margin-top:8px">${esc(t.name)}</h1></div>
     <p class="lede">${esc(t.d)}</p>
@@ -366,7 +368,7 @@ function toolPage(t) {
     <input type="file" id="file" accept="image/*" multiple hidden>
   </div></div>
   <section class="made"><div class="made-h"><div><h2>Made with ${esc(t.name)}</h2><p class="mute" style="margin-top:6px">Real posts from the live feed, newest ratings first.</p></div>${posts.length > 6 ? `<a class="btn sm" href="#examples-${t.id}">See all ${posts.length}</a>` : ''}</div>
-  ${posts.length ? `<div class="grid" id="mg">${posts.slice(0, 6).map(cardHTML).join('')}</div>` : `<div class="empty"><h3>Nobody has posted with it yet</h3><p>Be the first. First posts get a spot at the front of the darkroom.</p></div>`}</section></div>`;
+  ${posts.length ? `<div class="grid" id="mg">${uniq.slice(0, 6).map(cardHTML).join('')}</div>` : `<div class="empty"><h3>Nobody has posted with it yet</h3><p>Be the first. First posts get a spot at the front of the darkroom.</p></div>`}</section></div>`;
   wireStage(t, c); wireCards(app); watchDevelop(app); autoVideos($('#mg') || app);
   $('#rec').onclick = () => { document.body.classList.toggle('recmode'); toast(document.body.classList.contains('recmode') ? 'Recording mode: the top of the screen stays clear for your face' : 'Recording mode off'); };
   wireUpload(t, c, N);
@@ -456,7 +458,7 @@ function pickSample(t, c) { const opts = (t.ex || []).map(id => A[id]).filter(a 
 function resetStage(t, c) { const s = $('#screen'); s.innerHTML = stageHTML(t, c); wireStage(t, c); $$('.slot .dv').forEach(d => d.style.setProperty('--p', '0%')); }
 function generate(t, c, sample) {
   const res = sample || c, s = $('#screen');
-  s.style.aspectRatio = ratio(res);
+  s.style.aspectRatio = ratio(res); s.classList.toggle('tall', isTall(res));
   s.innerHTML = `${dv(res, { p: 0, lazy: false, cls: 'anim' })}<div class="gen" id="gp"><span class="pill">${ICON.lines}Developing…</span></div>`;
   $('#cta').innerHTML = `<button class="btn mint lg" disabled>Developing your ${t.type.startsWith('video') ? 'video' : 'photo'}…</button>`;
   const d = $('.dv', s);
@@ -464,7 +466,7 @@ function generate(t, c, sample) {
   develop(d, 100, RM ? 10 : 2400);
   setTimeout(() => {
     d.classList.add('flash');
-    if (res.v) { s.insertAdjacentHTML('beforeend', `<video src="${M(res.o.src)}" poster="${M(res.o.poster)}" muted playsinline loop autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2"></video>`); }
+    if (res.v) { s.insertAdjacentHTML('beforeend', `<video src="${M(res.o.src)}" poster="${M(res.o.poster)}" muted playsinline loop autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2"></video>`); const nv = $('video', s); nv.addEventListener('playing', () => nv.classList.add('on'), { once: true }); nv.play().catch(() => { }); }
     s.insertAdjacentHTML('beforeend', `<div class="cap"><span class="pill">${sample ? 'Your result' : 'Result (processing is simulated)'}</span></div>`);
     $('#cta').innerHTML = `<div class="done-bar" style="width:100%"><p><b>It’s ready.</b>Post it and the darkroom starts developing it for everyone.</p><button class="btn mint" id="pst">Post it</button></div>`;
     $('#pst').onclick = () => publishSheet(t, res, sample);
