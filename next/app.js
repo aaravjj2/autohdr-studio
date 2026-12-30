@@ -285,7 +285,7 @@ function darkroom(startId) {
     $('#drx', el).onclick = close;
     develop($('.dv', el), n / NEED * 100, RM ? 10 : 900);
     const rb = $$('.rate button', el); let armed = false; el.addEventListener('pointermove', () => armed = true, { once: true });
-    rb.forEach((b, k) => { b.onmouseenter = () => { if (armed) rb.forEach((x, j) => x.classList.toggle('h', j <= k)); }; b.onmouseleave = () => rb.forEach(x => x.classList.remove('h'));
+    rb.forEach((b, k) => { b.onmouseenter = () => { if (armed) rb.forEach((x, j) => x.classList.toggle('h', j <= k)); }; b.onmouseleave = () => { if (!$('.rate.locked', el)) rb.forEach(x => x.classList.remove('h')); };
       b.onclick = () => {
         rb.forEach((x, j) => x.classList.toggle('h', j <= k)); $('.rate', el).classList.add('locked');
         S.rates[p.id] = k + 1; S.today++; save(); updRing(); done++;
