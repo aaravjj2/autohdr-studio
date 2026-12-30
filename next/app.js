@@ -269,7 +269,7 @@ function darkroom(startId) {
     <div class="dr-b"><div class="dr-card"><div style="position:relative">${dv(a, { p: 0, lazy: false, alt: a.o.alt })}<span class="pill pct">${p.ty === 'shoot' ? 'Whole shoot' : a.v ? 'Video' : 'Photo'}</span></div>
     <div><div class="dr-who">${av(p.au)}<div class="t"><b>${esc(p.au)}</b> ${lvl(p.au)}<div class="dim" style="font-size:13px">${t ? esc(t.name) + ' · ' : ''}${ago(p.at)}${firstPost[p.au] === p.id ? ' · first post' : ''}</div></div></div>
     <div class="dr-meter"><span>Developing</span><span class="bar2"><i id="dm" style="width:${n / NEED * 100}%"></i></span><b id="pct">${n}/${NEED}</b></div><div class="rate" role="group" aria-label="Rate this edit">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><div class="burst" id="burst" aria-live="polite"></div></div></div></div>
-    <div class="dr-f">Each rating moves it ${Math.round(100 / NEED)}% closer to the live feed. Keys 1 to 5 work too.</div>`;
+    <div class="dr-f">Each rating moves it ${Math.round(100 / NEED)}% closer to the live feed.${matchMedia('(hover:hover)').matches ? ' Keys 1 to 5 work too.' : ''}</div>`;
     $('#drx', el).onclick = close;
     develop($('.dv', el), 100, RM ? 10 : 1100);
     const rb = $$('.rate button', el);
@@ -349,13 +349,13 @@ function toolPage(t) {
   const N = isT ? 8 : t.inputs.length;
   up = new Array(isT ? 0 : N).fill(null);
   const posts = allPosts().filter(p => toolOf(p) === t.id && !developing(p)).sort((a, b) => points(b) - points(a));
-  const uniq = []; const ua = new Set(); posts.forEach(p => { const k = postAssets(p)[0]?.id; if (!ua.has(k)) { ua.add(k); uniq.push(p); } }); posts.filter(p => !uniq.includes(p)).forEach(p => uniq.push(p));
+  const uniq = []; const ua = new Set(); posts.forEach(p => { const k = postAssets(p)[0]?.id; if (!ua.has(k)) { ua.add(k); uniq.push(p); } });
   const dur = c?.o?.dur ? Math.round(c.o.dur) : 0;
   const same = []; t.inputs.forEach((x, k) => t.inputs.forEach((y, j) => { if (j > k && x.d === y.d) same.push([k, j]); }));
   const outLabel = { 'photo-models': 'Edited photos, same framing', 'photo-presets': 'Your photo with the new look', 'video-presets': `${dur}-second clip`, 'video-templates': `${dur}-second vertical tour` }[t.type];
   const inLabel = isT ? '8 to 25 listing photos' : t.inputs.length > 1 ? `${t.inputs.length} photos, in order` : t.type === 'photo-models' ? '1 photo or a bracket' : '1 finished photo';
   app.innerHTML = `<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><a href="#tools">Tools</a><span>/</span><a href="#tools-${t.type}">${TYPEP[t.type]}</a><span>/</span><span>${esc(t.name)}</span></nav>
-  <div class="tp"><div class="stage"><div class="screen ${isTall(c) ? 'tall' : ''}" id="screen" style="aspect-ratio:${ratio(c)}">${stageHTML(t, c)}</div>${isV && !isT ? `<div class="tline" id="tline">${c.o.tl.map(([k, s, e]) => `<button data-k="${k}" style="flex:${e - s}" aria-label="Shot ${k + 1}, ${s.toFixed(1)} to ${e.toFixed(1)} seconds"><i></i><span>${k + 1}</span></button>`).join('')}</div>` : ''}</div>
+  <div class="tp"><div class="stage"><div class="screen ${isTall(c) ? 'tall' : ''}" id="screen" style="aspect-ratio:${ratio(c)}">${stageHTML(t, c)}</div>${isV && !isT ? `<div class="tline" id="tline" aria-label="Where each photo plays">${c.o.tl.map(([k, s, e]) => { const src = c.i[k]?.src; return `<button data-k="${k}" style="flex:${e - s}" aria-label="Shot ${k + 1}: ${esc(t.inputs[k]?.n || '')}, ${s.toFixed(1)} to ${e.toFixed(1)} seconds">${src ? `<img src="${M(BP(src))}" alt=""><img class="ph" src="${M(src)}" alt="">` : ''}<i></i><span>${k + 1}</span></button>`; }).join('')}</div><p class="tl-cap">Each photo, where it plays in the video</p>` : ''}</div>
   <div class="tinfo">
     <div><div class="kind">${TYPES[t.type]}${rp ? ` · <span style="color:#fff">Recreating ${esc(rp.au)}’s edit</span>` : ''}</div><h1 style="margin-top:8px">${esc(t.name)}</h1></div>
     <p class="lede">${esc(t.d)}</p>
@@ -391,7 +391,7 @@ function ctaHTML(t, N, state = 'empty') {
   const isT = t.type === 'video-templates';
   if (state === 'ready') return `<button class="btn mint lg" id="gen">${ICON.lines}Develop my ${t.type.startsWith('video') ? 'video' : 'photo'}</button><button class="btn lg" id="clear">Start over</button>`;
   if (state === 'part') return `<button class="btn mint lg" id="upb">${ICON.upload}Add ${Math.max(1, N - up.filter(Boolean).length)} more</button><button class="btn lg" id="smp">Use samples</button>`;
-  return `<button class="btn mint lg" id="upb">${ICON.upload}Upload ${isT ? '8 to 25 photos' : N > 1 ? `${N} photos` : 'a photo'}</button><button class="btn lg" id="smp">Try with sample${N > 1 ? 's' : ''}</button>`;
+  return `<button class="btn mint lg" id="upb">${ICON.upload}Upload ${isT ? 'photos' : N > 1 ? `${N} photos` : 'a photo'}</button><button class="btn lg" id="smp">Try with sample${N > 1 ? 's' : ''}</button>`;
 }
 function wireStage(t, c) {
   const ba = $('#ba'); if (ba) wireBA(ba);
@@ -403,7 +403,7 @@ function wireStage(t, c) {
   const tick = () => {
     if (stop) return;
     const tt = v.currentTime; const s = tl.find(x => x[1] <= tt && tt < x[2]) || tl[tl.length - 1]; const k = s ? s[0] : 0;
-    segs.forEach((b, j) => { const [, a, e] = tl[j]; $('i', b).style.width = Math.max(0, Math.min(1, (tt - a) / (e - a))) * 100 + '%'; });
+    segs.forEach((b, j) => { const [, a, e] = tl[j]; $('i', b).style.width = (j === k ? Math.max(0, Math.min(1, (tt - a) / (e - a))) * 100 : 0) + '%'; });
     if (k !== last) { last = k; segs.forEach((b, j) => b.classList.toggle('on', j === k)); slots.forEach((b, j) => { b.classList.toggle('on', j === k); const d = $('.dv', b); if (d) { d.classList.add('anim'); d.style.setProperty('--p', j === k ? '100%' : '0%'); } }); const nm = t.inputs[k]?.n; const now = $('#now'); if (now && nm && t.inputs.length > 1) now.textContent = `Shot ${k + 1} · ${nm}`; else if (now) now.style.display = 'none'; }
     v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
   };
