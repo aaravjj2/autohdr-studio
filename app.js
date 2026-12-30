@@ -1,654 +1,651 @@
-{
-/* AutoHDR Studio concept: tool pages + live feed. Data: window.D (built from the AutoHDR designer kit). */
+/* AutoHDR concept: tool pages + live feed, built around one idea: every photo develops from its blueprint. Data: window.D (from the AutoHDR designer kit). */
+(() => {
 const D = window.D;
+const ROOT = document.documentElement.dataset.root || '';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const M = s => s ? (/^(blob:|data:|https?:)/.test(s) ? s : ROOT + s) : '';
+const BP = s => s && !/^(blob:|data:)/.test(s) ? 'bp/' + s.split('/').pop() : s;
 const NOW = new Date(new Date(D.now).getTime() + 3600e3);
 const DAY = 864e5;
 const TYPES = { 'photo-models': 'Photo model', 'photo-presets': 'Photo preset', 'video-presets': 'Video preset', 'video-templates': 'Video template' };
 const TYPEP = { 'photo-models': 'Photo models', 'photo-presets': 'Photo presets', 'video-presets': 'Video presets', 'video-templates': 'Video templates' };
+const TYPED = { 'photo-models': 'Edit every photo in a shoot with one consistent look.', 'photo-presets': 'Turn one finished photo into a scene: twilight, construction, a new sky.', 'video-presets': 'A short clip made from a few photos, in a set order.', 'video-templates': 'A full vertical tour from your listing photos, cut to music.' };
+const I = (p, f) => `<svg class="ico${f ? ' f' : ''}" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ICON = {
-  heart: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.7 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>',
-  share: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>',
-  star: '<svg class="ico f" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>',
-  remix: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 01-13.7 5.6L4 15.3M4 20v-4.7h4.7"/></svg>',
-  feed: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5v7l5.5-3.5z"/></svg>',
-  wand: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 20L15 9m2-5v3m-1.5-1.5h3M19 11v2m-1-1h2M9 4v2M8 5h2"/></svg>',
-  trophy: '<svg class="ico" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a4 4 0 004 4m8-5h4v1a4 4 0 01-4 4M12 13v4m-4 3h8l-1-3H9z"/></svg>',
-  plus: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
-  user: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
-  search: '<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
-  upload: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>',
-  play: '<svg class="ico f" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>',
-  mute: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l4 6m0-6l-4 6"/></svg>',
-  vol: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>',
-  x: '<svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  grid: '<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
-  list: '<svg class="ico" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="11" rx="2"/><path d="M5 18h14M5 21h9"/></svg>',
-  check: '<svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  arrows: '<svg class="ico" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>',
-  fire: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 21c-4 0-7-2.7-7-6.5 0-3.8 3.4-5.6 4-9.5 2.6 1.6 3.8 3.8 3.6 6.3 1-.6 1.8-1.7 2-3 2 1.8 3.4 4 3.4 6.4 0 3.6-2.6 6.3-6 6.3z"/></svg>',
-  rec: '<svg class="ico" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="15" r="2.5"/></svg>',
-  crown: '<svg class="ico" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
-  medal: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="15" r="5"/><path d="M8.5 11L6 3h4l2 5 2-5h4l-2.5 8"/></svg>',
-  spark: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 5.5L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.5z"/></svg>',
-  eye: '<svg class="ico" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+  heart: I('<path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.7 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/>'),
+  share: I('<path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>'),
+  star: I('<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/>', 1),
+  remix: I('<path d="M4 12a8 8 0 0113.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 01-13.7 5.6L4 15.3M4 20v-4.7h4.7"/>'),
+  feed: I('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5v7l5.5-3.5z"/>'),
+  tools: I('<path d="M4 20L15 9m2-5v3m-1.5-1.5h3M19 11v2m-1-1h2M9 4v2M8 5h2"/>'),
+  trophy: I('<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a4 4 0 004 4m8-5h4v1a4 4 0 01-4 4M12 13v4m-4 3h8l-1-3H9z"/>'),
+  plus: I('<path d="M12 5v14M5 12h14"/>'),
+  upload: I('<path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>'),
+  play: I('<path d="M7 4.5v15l12-7.5z"/>', 1),
+  mute: I('<path d="M4 9v6h4l5 4V5L8 9zM17 9l4 6m0-6l-4 6"/>'),
+  vol: I('<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>'),
+  x: I('<path d="M6 6l12 12M18 6L6 18"/>'),
+  check: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  eye: I('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  filter: I('<path d="M4 6h16M7 12h10M10 18h4"/>'),
+  alert: I('<path d="M12 8v5m0 3.5v.01M10.3 3.8L2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 3.8a2 2 0 00-3.4 0z"/>'),
+  user: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+  rec: I('<rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="15" r="2.5"/>'),
+  search: I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
+  download: I('<path d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16"/>'),
+  copy: I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>'),
+  swap: I('<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'),
+  lines: I('<path d="M3 21l6-8 4 5 3-4 5 7M3 3h18v18H3z"/>')
 };
 
 /* ---------- data ---------- */
+D.tools.forEach(t => t.inputs.forEach(x => { if (t.type === 'photo-presets') x.n = x.n.replace(/finished/i, 'edited'); }));
 const TOOL = Object.fromEntries(D.tools.map(t => [t.id, t]));
 const A = D.assets;
 const SHOOT = Object.fromEntries(D.shoots.map(s => [s.id, s]));
-const S = load();
-function load() { try { return Object.assign({ likes: {}, rates: {}, mine: [], xp: 120, days: 3, last: '', fol: {}, done: {} }, JSON.parse(localStorage.getItem('ahdr-studio') || '{}')); } catch (e) { return { likes: {}, rates: {}, mine: [], xp: 120, days: 3, last: '', fol: {}, done: {} }; } }
-function save() { try { localStorage.setItem('ahdr-studio', JSON.stringify(S)); } catch (e) { } }
-const toolOfPost = p => p.tool || (p.a && A[p.a] ? A[p.a].t : null);
-function allPosts() { return S.mine.concat(D.posts); }
-const POST = () => Object.fromEntries(allPosts().map(p => [p.id, p]));
-function likes(p) { return p.l + (S.likes[p.id] ? 1 : 0); }
-function rating(p) { const n = 12 + (p.l % 20); const mine = S.rates[p.id]; return mine ? (p.r * n + mine) / (n + 1) : p.r; }
+const KEY = 'ahdr-develop';
+const S = (() => { const d = { likes: {}, rates: {}, mine: [], xp: 140, streak: 4, day: '', today: 0, fol: {} }; try { return Object.assign(d, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return d; } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
+const todayKey = NOW.toISOString().slice(0, 10);
+if (S.day !== todayKey) { S.day = todayKey; S.today = 0; save(); }
+const GOAL = 5;
+
+const toolOf = p => p.tool || (p.a && A[p.a] ? A[p.a].t : null);
+const allPosts = () => S.mine.concat(D.posts);
+const POSTS = () => Object.fromEntries(allPosts().map(p => [p.id, p]));
+const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const likes = p => p.l + (S.likes[p.id] ? 1 : 0);
+const nRates = p => 12 + (p.l % 20);
+const rating = p => { const m = S.rates[p.id]; return m ? (p.r * nRates(p) + m) / (nRates(p) + 1) : p.r; };
 const age = p => (NOW - new Date(p.at)) / DAY;
-function ago(at) { const d = (NOW - new Date(at)) / 1000; if (d < 60) return 'just now'; if (d < 3600) return Math.floor(d / 60) + 'm'; if (d < 86400) return Math.floor(d / 3600) + 'h'; if (d < 86400 * 7) return Math.floor(d / 86400) + 'd'; return new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
-const hot = p => (likes(p) + rating(p) * 30) / Math.pow(age(p) + 2, 1.15);
-function hue(n) { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
-function av(name, cls = '') { const h = hue(name); const pal = [['#30d4f1', '#96effe'], ['#4dffbf', '#30d4f1'], ['#ffd27a', '#ff9f7a'], ['#96effe', '#b9a7ff'], ['#7af0c8', '#d5ff8a']][h % 5]; const ini = name === 'You' ? 'Y' : name.split(' ').map(w => w[0]).slice(0, 2).join(''); return `<span class="av ${cls}" style="background:linear-gradient(135deg,${pal[0]},${pal[1]})">${esc(ini)}</span>`; }
-const points = p => likes(p) + Math.round(rating(p) * 10);
-const authorPts = {}; for (const p of D.posts) authorPts[p.au] = (authorPts[p.au] || 0) + points(p);
-function level(name) { const pts = name === 'You' ? S.xp : (authorPts[name] || 0); return Math.min(50, Math.floor(Math.sqrt(pts / 18)) + 1); }
-const lvl = n => `<span class="lvl" title="Creator level">Lv ${level(n)}</span>`;
-const stars = (r, sz = '') => `<span class="stars ${sz}">${[1, 2, 3, 4, 5].map(i => `<span style="opacity:${r >= i - .25 ? 1 : .25}">${ICON.star}</span>`).join('')}</span>`;
+const recs = p => p.mine ? 0 : (hue(p.id) % 9) + Math.floor(p.l / 90);
+const points = p => likes(p) + Math.round(rating(p) * 10) + recs(p) * 5;
 const thumb = a => a ? (a.v ? a.o.poster : a.o.src) : '';
-function postAssets(p) { if (p.ty === 'shoot') return (SHOOT[p.s]?.a || []).map(id => A[id]).filter(Boolean); if (p.mineAssets) return p.mineAssets.map(id => A[id]); return p.a && A[p.a] ? [A[p.a]] : []; }
-function toolStats(id) { const ps = D.posts.filter(p => toolOfPost(p) === id); const n = ps.length + S.mine.filter(p => toolOfPost(p) === id).length; const r = ps.length ? ps.reduce((s, p) => s + p.r, 0) / ps.length : 4.5; return { n, r }; }
-function shareUrl(h) { let base = location.href.split('#')[0]; try { if (document.referrer && /claude\.(ai|site)/.test(document.referrer)) base = document.referrer.split('#')[0]; } catch (e) { } return base + '#' + h; }
-// weekly winners
-const weekPosts = D.posts.filter(p => age(p) <= 7);
-const weekWinner = weekPosts.slice().sort((a, b) => points(b) - points(a))[0];
-const dayTop = new Set(D.posts.filter(p => age(p) <= 1.5).sort((a, b) => points(b) - points(a)).slice(0, 10).map(p => p.id));
+function postAssets(p) { if (p.ty === 'shoot') return (SHOOT[p.s]?.a || []).map(id => A[id]).filter(Boolean); if (p.mineAssets) return p.mineAssets.map(id => A[id]).filter(Boolean); return p.a && A[p.a] ? [A[p.a]] : []; }
+function ago(at) { const d = (NOW - new Date(at)) / 1000; if (d < 90) return 'just now'; if (d < 3600) return Math.floor(d / 60) + 'm ago'; if (d < 86400) return Math.floor(d / 3600) + 'h ago'; if (d < 86400 * 7) return Math.floor(d / 86400) + 'd ago'; return new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+const authorPts = {}; for (const p of D.posts) authorPts[p.au] = (authorPts[p.au] || 0) + points(p);
+const level = name => name === 'You' ? Math.floor(S.xp / 100) + 1 : Math.min(60, Math.floor(Math.sqrt((authorPts[name] || 0) / 16)) + 1);
+const lvl = n => `<span class="lvl" title="Level">Lv ${level(n)}</span>`;
+function av(name, cls = '') { const h = hue(name); const pal = [['#30d4f1', '#96effe'], ['#4dffbf', '#30d4f1'], ['#ffd27a', '#ff9f7a'], ['#96effe', '#b9a7ff'], ['#7af0c8', '#d5ff8a']][h % 5]; const ini = name === 'You' ? 'Y' : name.split(' ').map(w => w[0]).slice(0, 2).join(''); return `<span class="av ${cls}" style="background:linear-gradient(135deg,${pal[0]},${pal[1]})" aria-hidden="true">${esc(ini)}</span>`; }
+const firstPost = {}; D.posts.slice().sort((a, b) => new Date(a.at) - new Date(b.at)).forEach(p => { firstPost[p.au] ??= p.id; });
+function toolStats(id) { const ps = allPosts().filter(p => toolOf(p) === id); const r = ps.length ? ps.reduce((s, p) => s + rating(p), 0) / ps.length : 4.6; return { n: ps.length, r }; }
+
+/* The darkroom: posts from the last 24 hours develop as members rate them. 10 ratings and they're in the live feed. */
+const NEED = 10;
+const isFresh = p => p.mine ? !p.devd : age(p) < 1;
+const devCount = p => p.mine ? (p.dc || 0) : Math.min(NEED, [2, 3, 4, 5, 6, 9][hue(p.id) % 6] + (S.rates[p.id] ? 1 : 0));
+const developing = p => isFresh(p) && devCount(p) < NEED;
+
+/* ---------- media helpers ---------- */
+function dv(a, { p = 100, cls = '', src, bp, alt, lazy = true, edge = true, dev = false } = {}) {
+  const s = src || thumb(a), b = bp || BP(s);
+  if (p >= 100 && !dev && !cls) return `<div class="dv plain"><img class="ph" src="${M(s)}" alt="${esc(alt ?? a?.o?.alt ?? '')}" ${lazy ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" onload="this.classList.add('ok')"></div>`;
+  return `<div class="dv ${cls}" style="--p:${p}%"><img class="bp" src="${M(b)}" alt="" ${lazy ? 'loading="lazy"' : ''} decoding="async"><img class="ph" src="${M(s)}" alt="${esc(alt ?? a?.o?.alt ?? '')}" ${lazy ? 'loading="lazy"' : ''} decoding="async">${edge ? '<i class="edge"></i>' : ''}</div>`;
+}
+const seen = new Set();
+const devIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; devIO.unobserve(e.target); develop(e.target); }), { rootMargin: '0px 0px -12% 0px' });
+function develop(el, to = 100, dur) {
+  const imgs = $$('img', el);
+  Promise.all(imgs.map(i => i.decode ? i.decode().catch(() => { }) : 0)).then(() => {
+    el.classList.add('anim', 'dev'); if (dur) el.style.transitionDuration = dur + 'ms';
+    requestAnimationFrame(() => requestAnimationFrame(() => el.style.setProperty('--p', to + '%')));
+    setTimeout(() => el.classList.remove('dev'), (dur || 1300) + 100);
+  });
+}
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function watchDevelop(root) {
+  $$('.dv[data-in]', root).forEach(el => { const k = el.dataset.in; if (RM || seen.has(k)) { el.style.setProperty('--p', '100%'); return; } seen.add(k); el.style.setProperty('--p', '0%'); devIO.observe(el); });
+}
+const vIO = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting && e.intersectionRatio > .5) v.play().catch(() => { }); else v.pause(); }), { threshold: [0, .5, .9] });
+function autoVideos(root) { $$('video[data-auto]', root).forEach(v => { vIO.observe(v); v.addEventListener('playing', () => v.classList.add('on'), { once: true }); }); cleaners.push(() => $$('video[data-auto]', root).forEach(v => vIO.unobserve(v))); }
 
 /* ---------- shell ---------- */
 const app = $('#app');
-let route = '', F = { type: 'all', tool: null, time: 'all', minR: 0, sort: 'hot', view: 'stream' };
-let LB = { tab: 'photographers', win: 'week' };
+let cleaners = [];
+function ringSVG() { const c = 2 * Math.PI * 12, k = Math.min(1, S.today / GOAL); return `<svg viewBox="0 0 30 30" aria-hidden="true"><circle class="bg" cx="15" cy="15" r="12"/><circle class="fg" cx="15" cy="15" r="12" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - k)}"/></svg>`; }
 function shell() {
-  document.body.insertAdjacentHTML('afterbegin', `<canvas id="sky"></canvas><div class="glow"></div>
-  <header class="hd"><a class="brand" href="#feed"><img src="brand/logo.png" alt="">AutoHDR</a>
-  <nav class="nav" aria-label="Main"><a href="#create" data-r="create">Create</a><a href="#feed" data-r="feed">Live feed</a><a href="#tonight" data-r="tonight">Tonight</a><a href="#leaders" data-r="leaders">Leaderboard</a></nav>
-  <div class="hd-r"><button class="me-chip" id="me">${av('You')}<span>Lv <b id="melv">${level('You')}</b></span><span class="streak">${ICON.fire.replace('class="ico"', 'class="ico" style="width:15px;height:15px"')} ${S.days}</span></button><a class="btn mint sm" href="#create">${ICON.upload}Start editing</a></div></header>
-  <nav class="tabs" aria-label="Tabs"><a href="#feed" data-r="feed">${ICON.feed}Feed</a><a href="#create" data-r="create">${ICON.wand}Create</a><a class="plus" href="#create" aria-label="New edit"><span>${ICON.plus}</span></a><a href="#tonight" data-r="tonight">${ICON.crown}Tonight</a><a href="#leaders" data-r="leaders">${ICON.trophy}Top</a></nav>`);
-  $('#me').onclick = meSheet;
+  document.body.insertAdjacentHTML('afterbegin', `<canvas id="sky" aria-hidden="true"></canvas><div class="glow" aria-hidden="true"></div><div class="facebox">Your face here</div>
+  <header class="hd"><a class="brand" href="#feed" aria-label="AutoHDR live feed"><img src="${ROOT}brand/logo.png" alt="">AutoHDR</a>
+  <nav class="nav" aria-label="Main"><a href="#feed" data-r="feed">Live</a><a href="#tools" data-r="tools">Tools</a><a href="#leaders" data-r="leaders">Leaderboard</a></nav>
+  <div class="hd-r"><button class="ring" id="ring" aria-label="Your darkroom goal and level">${ringSVG()}<span><b id="rn">${Math.min(S.today, GOAL)}/${GOAL}</b> developed today</span></button><a class="btn mint sm" href="#tools">${ICON.upload}Start editing</a></div></header>
+  <nav class="tabs" aria-label="Tabs"><a href="#feed" data-r="feed">${ICON.feed}Live</a><a href="#tools" data-r="tools">${ICON.tools}Tools</a><a class="plus" href="#tools" aria-label="Start editing"><span>${ICON.plus}</span></a><a href="#leaders" data-r="leaders">${ICON.trophy}Top</a><a href="#me" data-r="me" id="metab">${ICON.user}You</a></nav>`);
+  $('#ring').onclick = meSheet; $('#metab').onclick = e => { e.preventDefault(); meSheet(); };
   sky();
 }
+function updRing() { const r = $('#ring'); if (r) { r.querySelector('svg').outerHTML = ringSVG(); $('#rn').textContent = `${Math.min(S.today, GOAL)}/${GOAL}`; } }
 function setNav(r) { $$('[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === r)); }
-function toast(t) { $('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2200); }
-function xp(n, el) { S.xp += n; save(); $('#melv').textContent = level('You'); if (!el) return; const r = el.getBoundingClientRect(); const d = document.createElement('div'); d.className = 'xp'; d.textContent = '+' + n + ' XP'; d.style.left = r.left + r.width / 2 - 20 + 'px'; d.style.top = r.top - 10 + 'px'; document.body.append(d); setTimeout(() => d.remove(), 1200); }
+function toast(t) { $('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
+function xp(n, el) { S.xp += n; save(); if (!el) return; const r = el.getBoundingClientRect(); const d = document.createElement('div'); d.className = 'xp'; d.textContent = '+' + n + ' XP'; d.style.left = r.right + 6 + 'px'; d.style.top = r.top + r.height / 2 - 10 + 'px'; document.body.append(d); setTimeout(() => d.remove(), 1200); }
 
 /* ---------- router ---------- */
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
 addEventListener('hashchange', render);
 function render() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'feed';
-  cleanup(); document.body.classList.remove('recmode', 'cta');
-  if (h.startsWith('tool-') && TOOL[h.slice(5)]) { route = 'tool'; toolPage(TOOL[h.slice(5)]); }
-  else if (h.startsWith('post-')) { route = 'post'; postPage(h.slice(5)); }
-  else if (h.startsWith('examples-') && TOOL[h.slice(9)]) { route = 'feed'; F = { ...F, tool: h.slice(9), type: 'all' }; feedPage(); }
-  else if (h === 'create' || h.startsWith('create-')) { route = 'create'; createPage(h.slice(7)); }
-  else if (h === 'leaders') { route = 'leaders'; leadersPage(); }
-  else if (h === 'tonight') { route = 'tonight'; tonightPage(); }
-  else if (h === 'about') { route = 'about'; aboutPage(); }
-  else { route = 'feed'; feedPage(); }
-  setNav(route === 'tool' ? 'create' : route === 'post' ? 'feed' : route);
-  scrollTo(0, 0);
-}
-let cleaners = [];
-function cleanup() { cleaners.forEach(f => { try { f(); } catch (e) { } }); cleaners = []; $$('video').forEach(v => v.pause()); $$('.scrim').forEach(x => x.remove()); }
-
-/* ---------- video autoplay + timeline sync ---------- */
-const io = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting && e.intersectionRatio > .55) { v.play().catch(() => { }); } else v.pause(); }), { threshold: [0, .55, .9] });
-function autoVideos(root) { $$('video[data-auto]', root).forEach(v => io.observe(v)); cleaners.push(() => $$('video[data-auto]', root).forEach(v => io.unobserve(v))); }
-function activeIdx(a, t) { const tl = a.o.tl; if (!tl.length) return 0; const s = t >= a.o.dur ? tl[tl.length - 1] : tl.find(x => x[1] <= t && t < x[2]) || tl[tl.length - 1]; return s[0]; }
-function syncVideo(v, a, cb) {
-  let stop = false; const tick = () => { if (stop) return; cb(activeIdx(a, v.currentTime), v.currentTime); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); };
-  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); else v.addEventListener('timeupdate', () => cb(activeIdx(a, v.currentTime), v.currentTime));
-  ['loadedmetadata', 'seeked', 'ended', 'play'].forEach(ev => v.addEventListener(ev, () => { cb(activeIdx(a, v.currentTime), v.currentTime); if (ev === 'play' && v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); }));
-  cleaners.push(() => stop = true);
+  cleaners.forEach(f => { try { f(); } catch (e) { } }); cleaners = [];
+  $$('video').forEach(v => v.pause()); $$('.scrim,.dr').forEach(x => x.remove());
+  document.body.classList.remove('recmode', 'tool');
+  let r = 'feed';
+  if (h.startsWith('tool-') && TOOL[h.slice(5)]) { r = 'tools'; toolPage(TOOL[h.slice(5)]); }
+  else if (h.startsWith('post-')) { r = 'feed'; postPage(h.slice(5)); }
+  else if (h.startsWith('examples-') && TOOL[h.slice(9)]) { F = { ...F0, tool: h.slice(9) }; feedPage(); }
+  else if (h === 'tools' || h.startsWith('tools-')) { r = 'tools'; toolsPage(h.slice(6)); }
+  else if (h === 'leaders') { r = 'leaders'; leadersPage(); }
+  else if (h === 'story') { r = 'story'; storyPage(); }
+  else if (h.startsWith('u-')) { r = 'leaders'; profilePage(h.slice(2)); }
+  else if (h === 'darkroom') { feedPage(); darkroom(); }
+  else { if (F.tool) F.tool = null; feedPage(); }
+  setNav(r); scrollTo(0, 0);
+  document.title = { tools: 'Tools · AutoHDR', leaders: 'Leaderboard · AutoHDR', story: 'Case study · AutoHDR' }[r] || 'Live · AutoHDR';
 }
 
-/* ---------- FEED ---------- */
-function filtered() {
-  let ps = allPosts().filter(p => postAssets(p).length);
-  if (F.type === 'shoot') ps = ps.filter(p => p.ty === 'shoot');
-  else if (F.type === 'photo') ps = ps.filter(p => p.ty !== 'shoot' && postAssets(p)[0] && !postAssets(p)[0].v);
-  else if (F.type === 'video') ps = ps.filter(p => p.ty !== 'shoot' && postAssets(p)[0]?.v);
-  else if (TYPES[F.type]) ps = ps.filter(p => { const t = TOOL[toolOfPost(p)]; return p.ty !== 'shoot' && t && t.type === F.type; });
-  if (F.tool) ps = ps.filter(p => toolOfPost(p) === F.tool || (p.ty === 'shoot' && postAssets(p).some(a => a.t === F.tool)));
-  const win = { today: 1.5, week: 7, month: 31 }[F.time]; if (win) ps = ps.filter(p => age(p) <= win || p.mine);
+/* ================= FEED ================= */
+const F0 = { kind: 'all', tool: null, time: 'all', minR: 0, sort: 'hot' };
+let F = { ...F0 };
+const hot = p => (likes(p) + rating(p) * 30 + recs(p) * 12) / Math.pow(age(p) + 2, 1.1);
+function feedList() {
+  let ps = allPosts().filter(p => postAssets(p).length && !developing(p));
+  const isV = p => p.ty !== 'shoot' && postAssets(p)[0]?.v;
+  if (F.kind === 'shoot') ps = ps.filter(p => p.ty === 'shoot');
+  else if (F.kind === 'photo') ps = ps.filter(p => p.ty !== 'shoot' && !isV(p));
+  else if (F.kind === 'video') ps = ps.filter(isV);
+  if (F.tool) ps = ps.filter(p => toolOf(p) === F.tool || (p.ty === 'shoot' && postAssets(p).some(a => a.t === F.tool)));
+  const win = { day: 1, week: 7, month: 31 }[F.time]; if (win) ps = ps.filter(p => age(p) <= win || p.mine);
   if (F.minR) ps = ps.filter(p => rating(p) >= F.minR);
   const k = F.sort === 'new' ? p => -age(p) : F.sort === 'top' ? p => points(p) : hot;
-  ps.sort((a, b) => (b.mine ? 1e9 : 0) - (a.mine ? 1e9 : 0) || k(b) - k(a));
-  // de-duplicate identical media in a row
-  const seen = new Set(); return ps.filter(p => { const key = p.ty === 'shoot' ? p.s + p.au : p.a + p.au; if (seen.has(key)) return false; seen.add(key); return true; });
+  ps.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || k(b) - k(a));
+  const dup = new Set(); return ps.filter(p => { const key = p.ty === 'shoot' ? p.s + p.au : p.mine ? p.id : p.a; if (dup.has(key)) return false; dup.add(key); return true; });
 }
-let feedN = 12;
+const trayList = () => allPosts().filter(p => isFresh(p) && postAssets(p).length).sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (developing(b) - developing(a)) || devCount(b) - devCount(a));
+let shown = 18;
 function feedPage() {
-  feedN = 12;
-  const t = F.tool && TOOL[F.tool];
-  const fresh = D.posts.filter(p => p.ty !== 'shoot' && postAssets(p)[0]).sort((a, b) => age(a) - age(b)).filter((p, i, arr) => arr.findIndex(q => q.au === p.au) === i).slice(0, 10);
-  app.innerHTML = `<div class="wrap">
-  ${F.tool ? '' : spotHTML()}
-  <div class="fbar"><div class="fbar-row chips" role="tablist" aria-label="What to show">${[['all', 'For you'], ['shoot', 'Shoots'], ['photo', 'Photos'], ['video', 'Videos'], ...Object.entries(TYPEP)].map(([k, l]) => `<button class="chip ${F.type === k ? 'on' : ''}" data-ty="${k}">${l}</button>`).join('')}</div>
-  <div class="fbar-row chips">${t ? `<button class="chip x" id="clr">Made with ${esc(t.name)} ${ICON.x.replace('class="ico"', 'class="ico" style="width:14px;height:14px;vertical-align:-2px"')}</button>` : ''}
-   <label class="sel"><span class="sr">Sort</span><select id="sort"><option value="hot">Trending</option><option value="new">Newest</option><option value="top">Top rated</option></select></label>
-   <label class="sel"><span class="sr">Time</span><select id="time"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option></select></label>
-   <label class="sel"><span class="sr">Rating</span><select id="minr"><option value="0">Any rating</option><option value="4">4★ and up</option><option value="4.5">4.5★ and up</option></select></label>
-   <label class="sel"><span class="sr">Tool</span><select id="tool"><option value="">Any tool</option>${D.tools.map(x => `<option value="${x.id}" ${F.tool === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
-   <span class="seg" style="margin-left:auto"><button data-v="stream" class="${F.view === 'stream' ? 'on' : ''}" aria-label="Stream view">${ICON.list.replace('class="ico"', 'class="ico" style="width:16px;height:16px"')}</button><button data-v="grid" class="${F.view === 'grid' ? 'on' : ''}" aria-label="Grid view">${ICON.grid.replace('class="ico"', 'class="ico" style="width:16px;height:16px"')}</button></span></div></div>
-  <div class="layout"><div>
-   ${t ? `<div class="card" style="display:flex;gap:14px;align-items:center;margin:8px 0 18px"><img src="${thumb(A[t.creator])}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover"><div style="flex:1"><b>${esc(t.name)}</b><div class="mute" style="font-size:13px">${TYPES[t.type]} by ${esc(t.by)} · ${toolStats(t.id).n} posts</div></div><a class="btn mint sm" href="#tool-${t.id}">${ICON.remix}Try it</a></div>` : `
-   <section class="lane"><h2>${ICON.spark.replace('class="ico"', 'class="ico" style="color:var(--mint)"')}Fresh today <span class="pill">New photographers get seen first</span></h2><div class="row">${fresh.map(p => { const a = postAssets(p)[0]; return `<a class="fresh" href="#post-${p.id}"><img loading="lazy" src="${thumb(a)}" alt="${esc(a.o.alt)}"><span class="ring">${av(p.au)}</span><span class="who"><b>${esc(p.au)}</b>${ago(p.at)} ago</span></a>`; }).join('')}</div></section>`}
-   <div id="list"></div><div id="more" style="height:40px"></div></div>
-   <aside class="rail">${railHTML()}</aside></div></div>`;
-  $('#sort').value = F.sort; $('#time').value = F.time; $('#minr').value = String(F.minR);
-  $$('[data-ty]').forEach(b => b.onclick = () => { F.type = b.dataset.ty; feedPage(); });
-  $('#sort').onchange = e => { F.sort = e.target.value; feedPage(); };
-  $('#time').onchange = e => { F.time = e.target.value; feedPage(); };
-  $('#minr').onchange = e => { F.minR = +e.target.value; feedPage(); };
-  $('#tool').onchange = e => { F.tool = e.target.value || null; feedPage(); };
-  $$('[data-v]').forEach(b => b.onclick = () => { F.view = b.dataset.v; feedPage(); });
-  if ($('#clr')) $('#clr').onclick = () => { F.tool = null; history.replaceState(null, '', '#feed'); feedPage(); };
-  railWire();
-  const list = filtered();
-  const box = $('#list');
-  if (!list.length) { box.innerHTML = `<div class="empty"><h2>No posts match yet</h2><p class="mute">Be the first to post with these filters. Your work goes straight to the top of the feed.</p><a class="btn mint" href="#create">${ICON.upload}Start an edit</a></div>`; return; }
-  const draw = () => {
-    const part = list.slice(0, feedN);
-    if (F.view === 'grid') box.innerHTML = `<div class="grid">${part.map(gridItem).join('')}</div>`;
-    else { box.innerHTML = `<div class="stream">${part.map(postHTML).join('')}</div>`; wirePosts(box); }
-  };
-  draw();
-  const mo = new IntersectionObserver(es => { if (es[0].isIntersecting && feedN < list.length) { feedN += 10; draw(); } }, { rootMargin: '800px' });
-  mo.observe($('#more')); cleaners.push(() => mo.disconnect());
-  wireSpot();
+  shown = 18;
+  const tray = trayList(), dev = tray.filter(developing), t = F.tool && TOOL[F.tool];
+  const nToday = allPosts().filter(p => age(p) < 1).length;
+  const hp = !t && heroPost(), ha = hp && postAssets(hp)[0], ht = hp && TOOL[toolOf(hp)];
+  app.innerHTML = `${hp ? `<section class="hero" aria-label="Today’s top edit">${dv(ha, { p: RM ? 100 : 0, lazy: false, dev: true, alt: ha.o.alt })}<div class="hero-in wrap">
+    <a class="credit" href="#u-${encodeURIComponent(hp.au)}">${av(hp.au)}<span><b>${esc(hp.au)}</b> · ${esc(ht?.name || '')} · today’s top edit</span></a>
+    <h1>Every edit on AutoHDR, live.</h1>
+    <a class="btn white lg" href="#tool-${ht?.id}" data-remix="${hp.id}">${ICON.remix}Recreate this look</a></div><span class="cue" aria-hidden="true"></span></section>` : ''}
+  <div class="wrap">${t ? `<div class="fhead"><div><span class="tag">${TYPES[t.type]} by ${esc(t.by)}</span><h1 style="margin-top:8px">Made with ${esc(t.name)}</h1><p class="sub">Every post below used this exact ${TYPES[t.type].toLowerCase()}.</p></div><a class="btn mint" href="#tool-${t.id}">${ICON.remix}Use ${esc(t.name)}</a></div>` : ''}
+  ${!t ? trayHTML(tray, dev) : ''}
+  <div class="bar" role="toolbar" aria-label="Feed filters"><div class="seg" role="tablist" aria-label="What to show">${[['all', 'All'], ['photo', 'Photos'], ['video', 'Videos'], ['shoot', 'Shoots']].map(([k, l]) => `<button role="tab" aria-selected="${F.kind === k}" class="${F.kind === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
+    <span class="sp"></span><button class="btn sm" id="fb">${ICON.filter}Filter${nFilters() ? ` · ${nFilters()}` : ''}</button>
+    <label class="sr" for="sort">Sort</label><select class="sel" id="sort"><option value="hot">Trending</option><option value="new">Newest</option><option value="top">Top rated</option></select></div>
+  <div class="active">${activeChips()}</div>
+  <div class="grid" id="grid"></div><div class="more" id="more"></div></div>`;
+  $('#sort').value = F.sort;
+  $$('.seg [data-k]').forEach(b => b.onclick = () => { F.kind = b.dataset.k; feedPage(); });
+  $('#sort').onchange = e => { F.sort = e.target.value; fillGrid(true); };
+  $('#fb').onclick = filterSheet;
+  $$('.active [data-x]').forEach(b => b.onclick = () => { const k = b.dataset.x; F[k] = F0[k]; if (k === 'tool' && location.hash.startsWith('#examples-')) { history.replaceState(null, '', '#feed'); } feedPage(); });
+  $('#dr-go')?.addEventListener('click', () => darkroom());
+  $$('.dc[data-id]').forEach(b => b.onclick = () => darkroom(b.dataset.id));
+  if (!RM && !seen.has('tray')) { seen.add('tray'); $$('.dc .dv').forEach((d, j) => { const to = d.style.getPropertyValue('--p'); d.style.setProperty('--p', '0%'); setTimeout(() => develop(d, parseFloat(to), 1400), 350 + j * 140); }); }
+  watchDevelop(app);
+  const hd = $('.hero .dv'); if (hd && !RM) setTimeout(() => develop(hd, 100, 2600), 150);
+  $$('.hero [data-remix]').forEach(a => a.addEventListener('click', () => { try { sessionStorage.setItem('ahdr-remix', a.dataset.remix); } catch (e) { } }));
+  fillGrid(true);
 }
-function gridItem(p) { const as = postAssets(p), a = as[0], t = TOOL[toolOfPost(p)]; return `<a class="gi" href="#post-${p.id}"><img loading="lazy" src="${thumb(a)}" alt="${esc(a.o.alt)}"><span class="ty pill">${p.ty === 'shoot' ? as.length + ' shots' : a.v ? ICON.play.replace('class="ico f"', 'class="ico f" style="width:12px;height:12px"') + ' Video' : 'Photo'}</span><span class="ov"><span>${esc(p.au)}<br><span class="dim">${t ? esc(t.name) : esc(SHOOT[p.s]?.name || '')}</span></span><span>${ICON.heart.replace('class="ico"', 'class="ico" style="width:13px;height:13px;vertical-align:-2px"')} ${likes(p)}</span></span></a>`; }
-
-function mediaHTML(p, big) {
-  const as = postAssets(p);
-  if (p.ty === 'shoot' || as.length > 1) return `<div class="media"><div class="slides">${as.map((a, i) => `<div class="slide" data-i="${i}">${a.v ? `<video muted loop playsinline preload="none" poster="${a.o.poster}" src="${a.o.src}" data-auto></video>` : `<img loading="lazy" src="${a.o.src}" alt="${esc(a.o.alt)}">`}${!a.v && a.i[0] ? `<div class="before"><img loading="lazy" src="${a.i[0].src}" alt=""></div>` : ''}</div>`).join('')}</div>
-    <span class="tag-ba pill">${as.length} shots · ${esc(SHOOT[p.s]?.name || 'Shoot')}</span><span class="hold pill" data-hold>${ICON.eye.replace('class="ico"', 'class="ico" style="width:14px;height:14px"')} Hold for before</span><div class="dots">${as.slice(0, 12).map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`;
-  const a = as[0];
-  if (a.v) return `<div class="media ${big ? '' : ''}"><video muted loop playsinline preload="metadata" poster="${a.o.poster}" src="${a.o.src}" data-auto data-sync="${a.id}"></video><span class="tag-ba pill m">${ICON.play.replace('class="ico f"', 'class="ico f" style="width:12px;height:12px"')} ${TYPES[TOOL[a.t]?.type] || 'Video'}</span><button class="sound" aria-label="Turn sound on">${ICON.mute}</button></div>
-    ${a.i.length > 1 ? `<div class="strip" data-strip="${a.id}" aria-label="Input photos in order">${a.i.slice(0, 30).map((x, i) => `<button data-seek="${x.r[0] ? x.r[0][0] : 0}" aria-label="Photo ${i + 1}: ${esc(x.alt)}"><img loading="lazy" src="${x.src}" alt=""><b>${i + 1}</b></button>`).join('')}</div>` : ''}`;
-  return `<div class="media"><img loading="lazy" src="${a.o.src}" alt="${esc(a.o.alt)}">${a.i[0] ? `<div class="before"><img loading="lazy" src="${a.i[0].src}" alt=""></div><span class="hold pill" data-hold>${ICON.eye.replace('class="ico"', 'class="ico" style="width:14px;height:14px"')} Hold for before</span>` : ''}<span class="tag-ba pill">${TYPES[TOOL[a.t]?.type] || 'Photo'}</span></div>`;
+function heroPost() { const c = D.posts.filter(p => p.ty !== 'shoot' && !developing(p) && age(p) <= 3 && postAssets(p)[0] && !postAssets(p)[0].v && TOOL[toolOf(p)]); return c.sort((a, b) => points(b) - points(a))[0]; }
+function nFilters() { return (F.tool ? 1 : 0) + (F.time !== 'all' ? 1 : 0) + (F.minR ? 1 : 0); }
+function activeChips() {
+  const c = [];
+  if (F.tool) c.push(`<button class="chip" data-x="tool">${esc(TOOL[F.tool].name)} ${ICON.x}</button>`);
+  if (F.time !== 'all') c.push(`<button class="chip" data-x="time">${{ day: 'Last 24 hours', week: 'This week', month: 'This month' }[F.time]} ${ICON.x}</button>`);
+  if (F.minR) c.push(`<button class="chip" data-x="minR">${F.minR}★ and up ${ICON.x}</button>`);
+  return c.join('');
 }
-function postHTML(p) {
-  const as = postAssets(p), t = TOOL[toolOfPost(p)] || TOOL[as[0]?.t];
-  const st = t ? toolStats(t.id) : null, mr = S.rates[p.id] || 0;
-  const win = weekWinner && p.id === weekWinner.id ? '<span class="badge-win">#1 this week</span>' : dayTop.has(p.id) ? '<span class="badge-win" style="background:linear-gradient(90deg,#30d4f1,#96effe);color:#001418">Daily top 10</span>' : '';
-  return `<article class="post" data-p="${p.id}">${win}${mediaHTML(p)}
-  <div class="meta"><div class="who-row">${av(p.au)}<div style="flex:1"><a class="n" href="#post-${p.id}">${esc(p.au)}</a> ${lvl(p.au)}<div class="t">${ago(p.at)}${p.ty === 'shoot' ? ' · whole shoot' : ''}${p.remixOf ? ` · <a class="remix" href="#post-${p.remixOf}">${ICON.remix.replace('class="ico"', 'class="ico" style="width:12px;height:12px;vertical-align:-2px"')} recreated from ${esc(POST()[p.remixOf]?.au || 'a post')}</a>` : ''}</div></div><a class="btn mint sm recreate" href="#tool-${t ? t.id : ''}" data-remix="${p.id}">${ICON.remix}Recreate</a></div>
-  ${t ? `<a class="toolchip" href="#tool-${t.id}"><img loading="lazy" src="${thumb(A[t.creator])}" alt=""><span style="flex:1"><span class="k">Made with ${TYPES[t.type].toLowerCase()}</span><br><b>${esc(t.name)}</b> <span class="dim">by ${esc(t.by)}</span></span><span class="dim" style="font-size:12px;text-align:right">${st.n}<br>recreations</span></a>` : ''}
-  <div class="acts"><button class="act ${S.likes[p.id] ? 'liked' : ''}" data-like aria-pressed="${!!S.likes[p.id]}">${ICON.heart}<span>${likes(p)}</span></button><button class="act" data-share>${ICON.share}Share</button>
-  <span class="rate" role="group" aria-label="Rate this post">${[1, 2, 3, 4, 5].map(i => `<button data-rate="${i}" class="${(mr || 0) >= i ? 'on' : ''}" aria-label="Rate ${i} out of 5">${ICON.star}</button>`).join('')}<span class="avg">${rating(p).toFixed(1)}</span></span></div></div></article>`;
+function trayHTML(tray, dev) {
+  if (!tray.length) return '';
+  const left = Math.max(0, GOAL - S.today);
+  return `<section class="tray" aria-labelledby="trh"><div class="tray-h"><div><h2 id="trh">${ICON.lines}The darkroom</h2><p>Rate new posts to develop them.</p></div>
+  ${dev.length ? `<button class="btn" id="dr-go">${ICON.star}${left ? `Rate ${Math.min(left, dev.length)}` : 'Rate more'}</button>` : ''}</div>
+  <div class="strip">${tray.slice(0, 14).map(p => { const a = postAssets(p)[0], n = devCount(p), done = n >= NEED; return `<button class="dc ${done ? 'done' : ''}" data-id="${p.id}" aria-label="${esc(p.au)}: ${done ? 'developed' : `${n} of ${NEED} ratings`}"><div style="position:relative">${dv(a, { p: Math.round(n / NEED * 100), edge: false })}${firstPost[p.au] === p.id || p.mine ? `<span class="pill first">${p.mine ? 'Yours' : 'First post'}</span>` : ''}<span class="meter" style="--p:${n / NEED * 100}%"><i></i></span></div>
+  <div class="nm">${av(p.au)}<span>${esc(p.au)}</span></div><div class="st">${done ? 'Developed · live' : `${n}/${NEED} · ${ago(p.at)}`}</div></button>`; }).join('')}</div></section>`;
 }
-function wirePosts(root) {
-  autoVideos(root);
-  $$('.post', root).forEach(el => {
-    const id = el.dataset.p, p = POST()[id];
-    $('[data-like]', el).onclick = e => { S.likes[id] = !S.likes[id]; save(); const b = e.currentTarget; b.classList.toggle('liked', S.likes[id]); b.querySelector('span').textContent = likes(p); if (S.likes[id]) xp(1, b); };
-    $('[data-share]', el).onclick = () => shareSheet(p);
-    $$('[data-rate]', el).forEach(b => b.onclick = () => { const v = +b.dataset.rate; S.rates[id] = v; save(); $$('[data-rate]', el).forEach(x => x.classList.toggle('on', +x.dataset.rate <= v)); $('.avg', el).textContent = rating(p).toFixed(1); xp(2, b); toast('Thanks for rating ' + p.au + '’s work'); });
-    const rc = $('[data-remix]', el); if (rc) rc.onclick = e => { e.preventDefault(); recreate(p, el); };
-    const media = $('.media', el);
-    const hold = $('[data-hold]', el);
-    if (media && hold) {
-      const on = () => media.classList.add('peek'), off = () => media.classList.remove('peek');
-      hold.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hold.addEventListener(ev, off));
-      let tm; media.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; tm = setTimeout(on, 260); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => media.addEventListener(ev, () => { clearTimeout(tm); off(); }));
-      media.addEventListener('contextmenu', e => e.preventDefault());
-    }
-    const sl = $('.slides', el);
-    if (sl) sl.addEventListener('scroll', () => { const i = Math.round(sl.scrollLeft / sl.clientWidth); $$('.dots i', el).forEach((d, k) => d.classList.toggle('on', k === Math.min(i, 11))); el.dataset.cur = i; }, { passive: true });
-    const v = $('video[data-sync]', el);
-    if (v) {
-      const a = A[v.dataset.sync], strip = $('[data-strip]', el);
-      $('.sound', el).onclick = e => { v.muted = !v.muted; e.currentTarget.innerHTML = v.muted ? ICON.mute : ICON.vol; if (!v.muted) v.play().catch(() => { }); };
-      if (strip) { const bs = $$('button', strip); syncVideo(v, a, i => { bs.forEach((b, k) => b.classList.toggle('on', k === i)); const b = bs[i]; if (b && b.classList.contains('on') && !b.dataset.vis) { strip.scrollTo({ left: b.offsetLeft - strip.clientWidth / 2 + 26, behavior: 'smooth' }); } }); bs.forEach(b => b.onclick = () => { v.currentTime = +b.dataset.seek + .01; v.play().catch(() => { }); }); }
-    }
+function fillGrid(reset) {
+  const g = $('#grid'); if (!g) return;
+  const ps = feedList();
+  if (reset) shown = 18;
+  if (!ps.length) { g.innerHTML = `<div class="empty" style="column-span:all"><h3>Nothing matches yet</h3><p>Try a longer time range or a lower rating.</p><button class="btn" style="margin-top:16px" id="clr">Clear filters</button></div>`; $('#clr').onclick = () => { F = { ...F0 }; go('feed'); }; $('#more').innerHTML = ''; return; }
+  const items = ps.slice(0, shown).map((p, i) => cardHTML(p, i));
+  if (!F.tool && items.length > 4) items.splice(3, 0, weekHTML());
+  const hp = heroPost(); if (hp && !F.tool) { const k = ps.findIndex(p => p.id === hp.id); if (k >= 0 && k < shown) items.splice(k + (k >= 3 ? 1 : 0), 1); }
+  g.innerHTML = items.join('');
+  $('#more').innerHTML = shown < ps.length ? `<button class="btn" id="mb">Show more</button>` : `<p class="dim" style="font-size:13px">You’re all caught up. New edits arrive in the darkroom first.</p>`;
+  $('#mb')?.addEventListener('click', () => { shown += 18; fillGrid(); });
+  wireCards(g); watchDevelop(g); autoVideos(g);
+  if ($('#mb')) { const so = new IntersectionObserver(es => { if (es[0].isIntersecting) { so.disconnect(); shown += 18; fillGrid(); } }, { rootMargin: '600px' }); so.observe($('#mb')); cleaners.push(() => so.disconnect()); }
+}
+const isTall = a => { const d = a && window.DIM?.[thumb(a).split('/').pop()]; return d ? d[0] / d[1] < .8 : false; };
+function ratio(a) { const d = a && window.DIM?.[thumb(a).split('/').pop()]; if (d) { const r = d[0] / d[1]; return r < .7 ? '4/5' : `${d[0]}/${d[1]}`; } return a?.v ? '16/9' : '3/2'; }
+function mediaHTML(p, { big, eager } = {}) {
+  const as = postAssets(p), a = as[0]; if (!a) return '';
+  const t = TOOL[toolOf(p)] || TOOL[a.t];
+  const before = !a.v && a.i?.[0]?.src;
+  const k = `${p.id}${big ? '-b' : ''}`;
+  return `<div class="media" style="aspect-ratio:${ratio(a)}" data-post="${p.id}">${dv(a, { alt: a.o.alt, lazy: !(big || eager) })}${a.v ? `<video data-auto muted playsinline loop preload="none" poster="${M(a.o.poster)}" src="${M(a.o.src)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>` : ''}
+  ${before ? `<img class="bfr" src="${M(a.i[0].src)}" alt="" loading="lazy">` : ''}
+  <div class="tl">${p.ty === 'shoot' ? `<span class="pill">${as.length} shots</span>` : a.v ? `<span class="pill">${ICON.play}Video</span>` : ''}${firstPost[p.au] === p.id ? '<span class="pill">First post</span>' : ''}</div>
+  ${before ? `<button class="pill hold" data-hold aria-label="Hold to see the original">${ICON.eye}Hold for original</button>` : ''}
+  ${t ? `<a class="btn white sm rc" href="#tool-${t.id}" data-remix="${p.id}">${ICON.remix}Recreate</a>` : ''}</div>`;
+}
+function cardHTML(p, i = 9) {
+  const t = TOOL[toolOf(p)] || TOOL[postAssets(p)[0]?.t];
+  return `<article class="card">${mediaHTML(p, { eager: i < 6 })}<div class="meta"><a class="who" href="#u-${encodeURIComponent(p.au)}">${av(p.au)}<span style="min-width:0"><b>${esc(p.au)}</b> ${lvl(p.au)}${t ? `<span class="tool">${esc(t.name)} · ${ago(p.at)}</span>` : `<span class="tool">${esc(SHOOT[p.s]?.name || '')} · ${ago(p.at)}</span>`}</span></a>
+  <button class="lk ${S.likes[p.id] ? 'on' : ''}" data-like="${p.id}" aria-pressed="${!!S.likes[p.id]}" aria-label="Like">${ICON.heart}<span>${likes(p)}</span></button></div></article>`;
+}
+function weekHTML() {
+  const top = board('photographers', 'week').slice(0, 3);
+  return `<a class="wk" href="#leaders"><span class="tag" style="color:var(--gold)">${ICON.trophy}This week</span><h3 style="margin-top:6px">Who’s on top</h3>${top.map((r, i) => `<div class="row"><span class="n">${i + 1}</span>${av(r.name)}<span>${esc(r.name)}</span><span class="pts">${r.pts.toLocaleString()}</span></div>`).join('')}<div class="row" style="color:var(--ice)">See the full board →</div></a>`;
+}
+function wireCards(root) {
+  $$('.media[data-post]', root).forEach(m => {
+    m.addEventListener('click', e => { if (e.target.closest('a,button')) return; go('post-' + m.dataset.post); });
+    const h = $('[data-hold]', m); if (h) { const on = e => { e.preventDefault(); m.classList.add('before'); }, off = () => m.classList.remove('before'); h.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => h.addEventListener(ev, off)); h.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') on(e); }); h.addEventListener('keyup', off); }
   });
+  $$('[data-like]', root).forEach(b => b.onclick = () => { const id = b.dataset.like; S.likes[id] = !S.likes[id]; if (S.likes[id]) xp(1, b); save(); const p = POSTS()[id]; b.classList.toggle('on', !!S.likes[id]); b.setAttribute('aria-pressed', !!S.likes[id]); $('span', b).textContent = likes(p); });
+  $$('[data-remix]', root).forEach(a => a.addEventListener('click', () => { try { sessionStorage.setItem('ahdr-remix', a.dataset.remix); } catch (e) { } }));
 }
-function recreate(p, el) {
-  let a = postAssets(p)[0];
-  if (el && el.dataset.cur) a = postAssets(p)[+el.dataset.cur] || a;
-  const tid = toolOfPost(p) || a?.t;
-  sessionStorage.setItem('ahdr-remix', JSON.stringify({ from: p.id, asset: a?.id }));
-  go('tool-' + tid);
+function filterSheet() {
+  const tmp = { ...F };
+  const s = sheet(`<h2>Filter the feed</h2>
+  <div class="fl"><label>Time</label><div class="opts" data-g="time">${[['all', 'All time'], ['day', 'Last 24 hours'], ['week', 'This week'], ['month', 'This month']].map(([k, l]) => `<button data-v="${k}" class="${tmp.time === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+  <div class="fl"><label>Rating</label><div class="opts" data-g="minR">${[[0, 'Any'], [4, '4★ and up'], [4.5, '4.5★ and up']].map(([k, l]) => `<button data-v="${k}" class="${tmp.minR == k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+  <div class="fl"><label for="tq">Tool</label><input id="tq" class="sel" style="background:rgba(10,10,10,.7);padding-right:14px;cursor:text" placeholder="Search 40 tools" autocomplete="off"><div class="toollist" id="tl"></div></div>
+  <div style="display:flex;gap:10px"><button class="btn" id="fr">Reset</button><button class="btn mint" style="flex:1" id="fa">Show results</button></div>`);
+  const list = q => { $('#tl', s).innerHTML = `<button data-t="" class="${!tmp.tool ? 'on' : ''}">Any tool</button>` + D.tools.filter(t => !q || t.name.toLowerCase().includes(q)).map(t => `<button data-t="${t.id}" class="${tmp.tool === t.id ? 'on' : ''}"><span>${esc(t.name)}</span><small>${TYPES[t.type]}</small></button>`).join(''); $$('#tl [data-t]', s).forEach(b => b.onclick = () => { tmp.tool = b.dataset.t || null; list(q); }); };
+  list(''); $('#tq', s).oninput = e => list(e.target.value.trim().toLowerCase());
+  $$('.opts [data-v]', s).forEach(b => b.onclick = () => { const g = b.parentElement.dataset.g; tmp[g] = g === 'minR' ? +b.dataset.v : b.dataset.v; $$('button', b.parentElement).forEach(x => x.classList.toggle('on', x === b)); });
+  $('#fr', s).onclick = () => { F = { ...F0, kind: F.kind, sort: F.sort }; s.remove(); go('feed'); };
+  $('#fa', s).onclick = () => { F = tmp; s.remove(); if (F.tool) go('examples-' + F.tool); else { if (location.hash.startsWith('#examples-')) history.replaceState(null, '', '#feed'); feedPage(); } };
 }
-function railHTML() {
-  const lb = leaderboard('photographers', 'week').slice(0, 5);
-  const ch = TOOL['melt-blue-hour'] || D.tools.find(t => t.type === 'photo-presets');
-  const end = new Date(NOW); end.setUTCDate(end.getUTCDate() + ((7 - end.getUTCDay()) % 7 || 7)); end.setUTCHours(0, 0, 0, 0);
-  const builders = leaderboard('builders', 'month').slice(0, 3);
-  return `<div class="card"><h3>Top photographers <span class="pill">This week</span></h3><div class="lb">${lb.map((r, i) => `<a href="#leaders"><span class="rk ${i < 3 ? 'g' : ''}">${i + 1}</span>${av(r.name)}<span>${esc(r.name)}</span><span class="sc">${r.pts.toLocaleString()} pts</span></a>`).join('')}</div><a class="btn ghost sm" style="width:100%;margin-top:10px" href="#leaders">See the full leaderboard</a></div>
-  <div class="card chal"><img src="${A[ch.creator].o.src}" alt=""><div class="in"><span class="pill m" style="justify-self:start">${ICON.crown.replace('class="ico"', 'class="ico" style="width:13px;height:13px"')} Weekly challenge</span><b style="font-size:17px">Blue Hour week</b><p class="mute" style="font-size:14px">Post your best twilight made with ${esc(ch.name)}. The top-rated post wins the weekly crown and a feature on AutoHDR’s channels.</p><p style="font-size:13px">Ends in <span class="cd" data-end="${end.toISOString()}">…</span></p><a class="btn mint sm" href="#tool-${ch.id}">${ICON.upload}Enter with your photo</a></div></div>
-  <div class="card"><h3>Tool builders <span class="pill">This month</span></h3><div class="lb">${builders.map((r, i) => `<a href="#leaders"><span class="rk ${i < 3 ? 'g' : ''}">${i + 1}</span>${av(r.name)}<span>${esc(r.name)}</span><span class="sc">${r.n} recreations</span></a>`).join('')}</div></div>
-  <p class="note">Sample people, dates and scores from the AutoHDR design kit. Media is real example output.</p>`;
-}
-function railWire() { const el = $('.cd[data-end]'); if (!el) return; const end = new Date(el.dataset.end); const f = () => { const s = Math.max(0, (end - NOW) / 1000 - (performance.now() / 1000)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60); el.textContent = `${d}d ${h}h ${String(m).padStart(2, '0')}m ${String(x).padStart(2, '0')}s`; }; f(); const t = setInterval(f, 1000); cleaners.push(() => clearInterval(t)); }
 
-/* ---------- leaderboard ---------- */
-function leaderboard(tab, win) {
-  const w = { day: 1.5, week: 7, month: 31, all: 1e9 }[win];
-  const ps = allPosts().filter(p => age(p) <= w);
-  const m = {};
-  if (tab === 'builders') {
-    for (const p of ps) { const t = TOOL[toolOfPost(p)]; if (!t) continue; const r = m[t.by] || (m[t.by] = { name: t.by, pts: 0, n: 0, tools: new Set(), best: null }); r.n++; r.pts += 10 + Math.round(likes(p) / 2); r.tools.add(t.name); if (!r.best || likes(p) > likes(r.best)) r.best = p; }
-    for (const r of Object.values(m)) r.sub = [...r.tools].slice(0, 2).join(', ') + (r.tools.size > 2 ? ` +${r.tools.size - 2}` : '');
-  } else {
-    for (const p of ps) { const r = m[p.au] || (m[p.au] = { name: p.au, pts: 0, n: 0, best: null }); r.n++; r.pts += points(p); if (!r.best || points(p) > points(r.best)) r.best = p; }
-    for (const r of Object.values(m)) r.sub = `${r.n} ${r.n === 1 ? 'post' : 'posts'} · Lv ${level(r.name)}`;
-  }
-  const list = Object.values(m).sort((a, b) => b.pts - a.pts);
-  // movement versus the window before
-  if (w < 1e8) { const prev = {}; allPosts().filter(p => age(p) > w && age(p) <= 2 * w).forEach(p => { const k = tab === 'builders' ? TOOL[toolOfPost(p)]?.by : p.au; if (k) prev[k] = (prev[k] || 0) + points(p); }); const pr = Object.entries(prev).sort((a, b) => b[1] - a[1]).map(x => x[0]); list.forEach((r, i) => { const j = pr.indexOf(r.name); r.mv = j < 0 ? 'new' : j - i; }); }
-  return list;
+/* ---------- darkroom session ---------- */
+function darkroom(startId) {
+  let q = trayList().filter(p => developing(p) && !S.rates[p.id] && !p.mine);
+  if (startId) { const p = POSTS()[startId]; if (p && (!developing(p) || p.mine)) { go('post-' + startId); return; } q = [p, ...q.filter(x => x.id !== startId)].filter(Boolean); }
+  q = q.slice(0, 5);
+  const el = document.createElement('div'); el.className = 'dr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'The darkroom');
+  document.body.append(el);
+  let i = 0, done = 0;
+  const close = () => { el.remove(); removeEventListener('keydown', key); if (location.hash === '#darkroom') history.replaceState(null, '', '#feed'); feedPage(); };
+  const key = e => { if (e.key === 'Escape') close(); const n = +e.key; if (n >= 1 && n <= 5) { const b = $(`.rate [data-r="${n}"]`, el); if (b && !$('.rate.locked', el)) { b.classList.add('kb'); setTimeout(() => b.classList.remove('kb'), 220); b.click(); } } };
+  addEventListener('keydown', key);
+  const show = () => {
+    if (!q.length || i >= q.length) return end();
+    const p = q[i], a = postAssets(p)[0], n = devCount(p), t = TOOL[toolOf(p)];
+    el.innerHTML = `<div class="dr-h"><div class="pg">${q.map((_, k) => `<i class="${k < i ? 'on' : ''}"></i>`).join('')}</div><button class="ib" id="drx" aria-label="Close">${ICON.x}</button></div>
+    <div class="dr-b"><div class="dr-card"><div style="position:relative" id="drp">${dv(a, { p: 0, lazy: false, dev: true, alt: a.o.alt })}<span class="pill pct">${n * 10}% developed</span><div class="live-badge" aria-hidden="true"></div></div>
+    <div><div class="dr-who">${av(p.au)}<div class="t"><b>${esc(p.au)}</b> ${lvl(p.au)}<div class="dim" style="font-size:13px">${t ? esc(t.name) + ' · ' : ''}${ago(p.at)}${firstPost[p.au] === p.id ? ' · first post' : ''}</div></div></div>
+    <div class="dr-meter"><span>Developing</span><span class="bar2"><i id="dm" style="width:${n / NEED * 100}%"></i></span><b id="pct">${n}/${NEED}</b></div><div class="rate" role="group" aria-label="Rate this edit">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><div class="burst" id="burst" aria-live="polite"></div></div></div></div>
+    <div class="dr-f">Each rating moves it ${Math.round(100 / NEED)}% closer to the live feed.${matchMedia('(hover:hover)').matches ? ' Keys 1 to 5 work too.' : ''}</div>`;
+    $('#drx', el).onclick = close;
+    develop($('.dv', el), n / NEED * 100, RM ? 10 : 900);
+    const rb = $$('.rate button', el); let armed = false; el.addEventListener('pointermove', () => armed = true, { once: true });
+    rb.forEach((b, k) => { b.onmouseenter = () => { if (armed) rb.forEach((x, j) => x.classList.toggle('h', j <= k)); }; b.onmouseleave = () => { if (!$('.rate.locked', el)) rb.forEach(x => x.classList.remove('h')); };
+      b.onclick = () => {
+        rb.forEach((x, j) => x.classList.toggle('h', j <= k)); $('.rate', el).classList.add('locked');
+        S.rates[p.id] = k + 1; S.today++; save(); updRing(); done++;
+        const m = devCount(p), dvEl = $('.dv', el); $('#pct', el).textContent = `${m}/${NEED}`; $('#dm', el).style.width = (m / NEED * 100) + '%'; $('.pct', el).textContent = `${m * 10}% developed`;
+        develop(dvEl, m / NEED * 100, RM ? 10 : 800);
+        if (m >= NEED) { setTimeout(() => { dvEl.classList.add('flash'); $('#drp', el).classList.add('live'); $('.pct', el).textContent = 'Live'; $('#burst', el).textContent = `Your rating sent ${p.au}’s edit live for everyone.`; }, 750); xp(15, b); }
+        else { $('#burst', el).textContent = `${NEED - m} more rating${NEED - m > 1 ? 's' : ''} and it goes live.`; xp(5, b); }
+        setTimeout(() => { i++; show(); }, m >= NEED ? 2400 : 1500);
+      };
+    });
+  };
+  const end = () => {
+    const streak = S.today >= GOAL ? S.streak + (S.stk === todayKey ? 0 : 1) : S.streak;
+    if (S.today >= GOAL && S.stk !== todayKey) { S.stk = todayKey; S.streak = streak; save(); }
+    el.innerHTML = `<div class="dr-h"><div class="pg">${q.map(() => '<i class="on"></i>').join('')}</div><button class="ib" id="drx" aria-label="Close">${ICON.x}</button></div>
+    <div class="dr-b"><div class="dr-end">${ringSVG().replace('<svg', '<svg class="endring" style="width:84px;height:84px;transform:rotate(-90deg)"')}<h2>${done ? (S.today >= GOAL ? 'Darkroom done for today' : `${done} developed`) : 'Nothing left to develop'}</h2>
+    <p class="mute">${done ? `You helped ${done} photographer${done > 1 ? 's' : ''} get seen today. ${S.today >= GOAL ? `That’s a ${streak}-day streak.` : `${GOAL - S.today} more to keep your streak.`}` : 'Every new post has its ratings. Come back tomorrow, or post your own.'}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" id="drb">Back to the feed</button><a class="btn mint" href="#tools">${ICON.upload}Post your own</a></div></div></div>`;
+    $('#drx', el).onclick = close; $('#drb', el).onclick = close; $('a', el.lastElementChild).addEventListener('click', () => { el.remove(); removeEventListener('keydown', key); });
+  };
+  show();
 }
-function leadersPage() {
-  const tabs = [['photographers', 'Photographers'], ['builders', 'Tool builders'], ['rising', 'Rising']];
-  const tab = LB.tab === 'rising' ? 'photographers' : LB.tab;
-  let list = leaderboard(tab, LB.tab === 'rising' ? 'week' : LB.win);
-  if (LB.tab === 'rising') list = list.filter(r => r.mv === 'new' || r.mv > 0).sort((a, b) => (b.mv === 'new' ? 99 : b.mv) - (a.mv === 'new' ? 99 : a.mv));
-  const you = S.mine.length ? { name: 'You', pts: S.mine.reduce((s, p) => s + points(p), 0), sub: `${S.mine.length} ${S.mine.length === 1 ? 'post' : 'posts'} · Lv ${level('You')}` } : null;
-  const top = list.slice(0, 3);
-  const pic = r => r.best ? thumb(postAssets(r.best)[0]) : '';
-  const all = D.posts.slice();
-  const mostLiked = all.slice().sort((a, b) => likes(b) - likes(a))[0];
-  const topShoot = all.filter(p => p.ty === 'shoot').sort((a, b) => b.r - a.r || b.l - a.l)[0];
-  const tcount = {}; all.forEach(p => { const t = toolOfPost(p); if (t) tcount[t] = (tcount[t] || 0) + 1; }); const mostTool = TOOL[Object.entries(tcount).sort((a, b) => b[1] - a[1])[0][0]];
-  const bestVid = all.filter(p => p.ty !== 'shoot' && postAssets(p)[0]?.v).sort((a, b) => points(b) - points(a))[0];
-  app.innerHTML = `<div class="wrap"><section class="ld-hd"><span class="pill m">${ICON.crown.replace('class="ico"', 'class="ico" style="width:13px;height:13px"')} Season 1 · Week ${weekNo()}</span><h1>Who’s shooting the best work</h1><p class="mute" style="max-width:560px">Stars from other photographers and likes earn points. Every recreation of a tool earns its builder points. Daily boards reset at midnight, so anyone can make the top 10 today.</p>
-  <div class="chips" style="justify-content:center">${tabs.map(([k, l]) => `<button class="chip ${LB.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
-  ${LB.tab === 'rising' ? '<p class="note">Biggest climbers since last week, plus photographers new to the board</p>' : `<span class="seg">${[['day', 'Today'], ['week', 'Week'], ['month', 'Month'], ['all', 'All time']].map(([k, l]) => `<button data-win="${k}" class="${LB.win === k ? 'on' : ''}">${l}</button>`).join('')}</span>`}</section>
-  ${list.length ? `<div class="podium">${[1, 0, 2].map(i => top[i] ? `<a class="pd p${i + 1}" href="${top[i].best ? '#post-' + top[i].best.id : '#leaders'}">${i === 0 ? '<span class="crown">#1</span>' : ''}<div class="pic"><img src="${pic(top[i])}" alt=""></div>${av(top[i].name)}<b>${esc(top[i].name)}</b><span class="sc">${top[i].pts.toLocaleString()}</span><span class="dim" style="font-size:11px">${LB.tab === 'builders' ? top[i].n + ' recreations' : 'points'}</span></a>` : '<div></div>').join('')}</div>
-  <div class="ltable">${you && tab === 'photographers' ? `<div class="lr you"><span class="rk">You</span>${av('You')}<span class="nm"><b>You</b><span>${you.sub}${list[9] ? ` · <span class="mint">${Math.max(0, list[9].pts - you.pts + 1).toLocaleString()} points to the top 10</span>` : ''}</span></span><span class="sc">${you.pts}<small>points</small></span></div>` : ''}
-  ${list.slice(3, 20).map((r, i) => `<div class="lr"><span class="rk">${i + 4}</span>${av(r.name)}<span class="nm"><b>${esc(r.name)}</b><span>${esc(r.sub)} · ${list[i + 2].pts - r.pts + 1 > 0 ? `<span class="mint">${(list[i + 2].pts - r.pts + 1).toLocaleString()} to pass ${esc(list[i + 2].name.split(' ')[0])}</span>` : ''}</span></span><span class="sc">${r.pts.toLocaleString()}<small>${r.mv === 'new' ? '<span class="mv up">New</span>' : r.mv > 0 ? `<span class="mv up">▲ ${r.mv}</span>` : r.mv < 0 ? `<span class="mv dn">▼ ${-r.mv}</span>` : 'points'}</small></span></div>`).join('')}</div>` : `<div class="empty"><h2>No posts in this window yet</h2><p class="mute">Post today and you start at the top.</p><a class="btn mint" href="#create">Start an edit</a></div>`}
-  <div class="sec-t" style="max-width:1000px;margin-inline:auto"><h2>All-time records</h2><span class="note">Break one and your name stays here</span></div>
-  <div class="records">${[[mostLiked, 'Most liked post'], [topShoot, 'Highest rated shoot'], [bestVid, 'Top video'], [{ tool: mostTool }, 'Most recreated tool']].map(([p, k]) => p.tool && !p.id ? `<a class="rec" href="#tool-${p.tool.id}"><img src="${thumb(A[p.tool.creator])}" alt=""><div class="in"><span class="k">${k}</span><b>${esc(p.tool.name)}</b><span class="dim" style="font-size:13px">by ${esc(p.tool.by)} · ${tcount[p.tool.id]} recreations</span></div></a>` : `<a class="rec" href="#post-${p.id}"><img src="${thumb(postAssets(p)[0])}" alt=""><div class="in"><span class="k">${k}</span><b>${esc(p.au)}</b><span class="dim" style="font-size:13px">${likes(p)} likes · ${p.r.toFixed(1)}★ · ${esc(SHOOT[p.s]?.name || '')}</span></div></a>`).join('')}</div>
-  <div class="how">${[[ICON.spark, 'Get seen on day one', 'Your first posts land in Fresh today at the top of the feed, and the daily board resets every midnight.'], [ICON.crown, 'Weekly crown', 'The top post each week gets the crown on its post and a feature on AutoHDR’s channels.'], [ICON.remix, 'Builders climb too', 'Each time someone recreates your tool and posts it, you earn points and credit on their post.'], [ICON.fire, 'Streaks and levels', 'Post or rate every day to keep your streak. Levels and badges never reset.']].map(([i, h, d]) => `<div class="card"><h3 style="justify-content:flex-start">${i.replace('class="ico"', 'class="ico" style="color:var(--mint)"')}${h}</h3><p>${d}</p></div>`).join('')}</div>
-  <p class="note" style="text-align:center;margin-top:18px">Scores use the sample posts in the AutoHDR design kit.</p></div>`;
-  $$('[data-tab]').forEach(b => b.onclick = () => { LB.tab = b.dataset.tab; leadersPage(); });
-  $$('[data-win]').forEach(b => b.onclick = () => { LB.win = b.dataset.win; leadersPage(); });
-}
-function weekNo() { const d = new Date(NOW); const j = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return Math.ceil(((d - j) / DAY + j.getUTCDay() + 1) / 7); }
 
-/* ---------- CREATE (catalog) ---------- */
-function createPage(type) {
-  const ty = TYPES[type] ? type : 'all';
-  app.innerHTML = `<div class="wrap"><section class="cat-hd"><span class="pill m">${D.tools.length} tools from AutoHDR’s creators</span><h1>Make something <em>worth posting</em></h1><p class="mute">Pick a look, add the photos it asks for, post the result.</p><label class="search"><span class="sr">Search tools</span>${ICON.search}<input id="q" placeholder="Search twilight, pool, kitchen, tour…" autocomplete="off"></label>
-  <p style="font-size:15px;margin-top:6px"><b>What did you shoot?</b></p><div class="chips" id="shot">${SHOTS.map(([k, l]) => `<button class="chip ${CR.shot === k ? 'on' : ''}" data-shot="${k}">${l}</button>`).join('')}</div>
-  <div class="chips" style="justify-content:center">${[['all', 'All tools'], ...Object.entries(TYPEP)].map(([k, l]) => `<button class="chip ${ty === k ? 'on' : ''}" data-ct="${k}">${l}</button>`).join('')}</div></section>${ty === 'all' || ty === 'video-presets' ? adHTML() : ''}<div id="tl"></div></div>`;
-  const draw = q => {
-    q = (q || '').toLowerCase();
-    const groups = Object.keys(TYPES).filter(k => ty === 'all' || ty === k);
-    $('#tl').innerHTML = groups.map(g => { const ts = D.tools.filter(t => t.type === g && shotOk(t) && (!q || (t.name + ' ' + t.d + ' ' + t.by + ' ' + t.inputs.map(x => x.n + ' ' + x.d).join(' ')).toLowerCase().includes(q))).sort((a, b) => toolStats(b.id).n - toolStats(a.id).n); return ts.length ? `<div class="sec-t"><h2>${TYPEP[g]}</h2><span class="dim" style="font-size:13px">${{ 'photo-models': 'Edit every photo in a shoot in one look', 'photo-presets': 'Restyle one finished photo', 'video-presets': 'Turn a few photos into a short clip', 'video-templates': 'Turn a whole shoot into a tour with music' }[g]}</span></div><div class="tgrid">${ts.map(toolCard).join('')}</div>` : ''; }).join('') || `<div class="empty"><h2>No tool matches “${esc(q)}”</h2><p class="mute">Try a room, a time of day or a creator’s name.</p></div>`;
-    $$('.tc[data-v]').forEach(c => { const v = $('video', c); c.onmouseenter = () => v && v.play().catch(() => { }); c.onmouseleave = () => v && v.pause(); });
+/* ================= POST ================= */
+function postPage(id) {
+  const p = POSTS()[id];
+  if (!p) { app.innerHTML = `<div class="wrap empty"><h3>This post isn’t here anymore</h3><p>It may have been removed.</p><a class="btn" style="margin-top:16px" href="#feed">Back to the live feed</a></div>`; return; }
+  const as = postAssets(p), a = as[0], t = TOOL[toolOf(p)] || TOOL[a?.t];
+  const fresh = developing(p);
+  const others = allPosts().filter(x => x.id !== p.id && t && toolOf(x) === t.id && !developing(x)).sort((x, y) => points(y) - points(x)).slice(0, 10);
+  const mine = S.rates[p.id] || 0;
+  app.innerHTML = `<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><a href="#feed">Live</a><span>/</span><span>${esc(p.au)}</span></nav>
+  <div class="pp"><div><div id="pm">${mediaHTML(p, { big: true })}</div>${p.ty === 'shoot' ? `<div class="shotrail" role="tablist" aria-label="Shots in this shoot">${as.map((x, k) => `<button role="tab" class="${k ? '' : 'on'}" data-k="${k}" aria-label="Shot ${k + 1}"><img src="${M(thumb(x))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>
+  <aside class="side">
+    <div class="box who-row"><a href="#u-${encodeURIComponent(p.au)}">${av(p.au, 'lg')}</a><div class="t"><a href="#u-${encodeURIComponent(p.au)}"><b>${esc(p.au)} ${lvl(p.au)}</b></a><span>${p.ty === 'shoot' ? 'Shared a whole shoot' : 'Shared an edit'} · ${ago(p.at)}${SHOOT[p.s] ? ' · ' + esc(SHOOT[p.s].name) : ''}</span></div>${p.mine ? '' : `<button class="btn sm" id="fol">${S.fol[p.au] ? 'Following' : 'Follow'}</button>`}</div>
+    ${t ? `<div class="box"><div class="made-with">${dv(A[t.creator] || a, { edge: false })}<div><small>${TYPES[t.type]} by ${esc(t.by)}</small><b>${esc(t.name)}</b></div></div>
+      <a class="btn mint lg" style="width:100%" href="#tool-${t.id}" data-remix="${p.id}">${ICON.remix}Recreate with your photos</a>
+      <p class="dim" style="font-size:13px;margin-top:10px;text-align:center">${t.inputs.length > 1 ? `Needs ${t.inputs.length} photos. The tool page shows which.` : 'One photo is all it takes.'}</p></div>` : ''}
+    <div class="box">${fresh ? `<h3>Developing: ${devCount(p)}/${NEED} ratings</h3><p class="mute" style="font-size:14px;margin-bottom:10px">Rate it to help it go live.</p>` : `<h3>Rate it</h3>`}
+      <div class="rstars" role="group" aria-label="Your rating">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" class="${r <= mine ? 'h' : ''}" aria-label="${r} star${r > 1 ? 's' : ''}" aria-pressed="${r === mine}">${ICON.star}</button>`).join('')}<span class="v" id="rv">${rating(p).toFixed(1)} · ${nRates(p) + (mine ? 1 : 0)} ratings</span></div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn sm ${S.likes[p.id] ? '' : ''}" data-like="${p.id}" style="flex:1">${ICON.heart}<span>${likes(p)}</span></button><button class="btn sm" id="sh" style="flex:1">${ICON.share}Share</button></div></div>
+    ${others.length ? `<div class="box"><h3>More made with ${esc(t.name)}</h3><div class="lineage">${others.map(o => `<a href="#post-${o.id}">${dv(postAssets(o)[0], { edge: false })}<span>${esc(o.au)}</span></a>`).join('')}</div></div>` : ''}
+  </aside></div></div>`;
+  if (fresh) { const pa = postAssets(p)[0], n = devCount(p); $('#pm .media').insertAdjacentHTML('beforeend', `<div style="position:absolute;inset:0;z-index:4">${dv(pa, { p: n / NEED * 100, dev: true, lazy: false })}</div><span class="pill" style="position:absolute;left:12px;bottom:12px;z-index:5">${n * 10}% developed · ${NEED - n} rating${NEED - n > 1 ? 's' : ''} to go live</span>`); }
+  wireCards(app); watchDevelop(app); autoVideos(app);
+  $$('.shotrail button').forEach(b => b.onclick = () => { const x = as[+b.dataset.k]; $$('.shotrail button').forEach(y => y.classList.toggle('on', y === b)); const fake = { ...p, ty: 'single', a: x.id, mineAssets: null }; $('#pm').innerHTML = mediaHTML(fake, { big: true }); wireCards($('#pm')); autoVideos($('#pm')); });
+  $('#fol')?.addEventListener('click', e => { S.fol[p.au] = !S.fol[p.au]; save(); e.target.textContent = S.fol[p.au] ? 'Following' : 'Follow'; });
+  $$('.rstars [data-r]').forEach(b => b.onclick = () => { const first = !S.rates[p.id]; S.rates[p.id] = +b.dataset.r; if (first) { S.today++; xp(5, b); updRing(); } save(); $$('.rstars [data-r]').forEach(x => { x.classList.toggle('h', +x.dataset.r <= S.rates[p.id]); x.setAttribute('aria-pressed', x === b); }); $('#rv').textContent = `${rating(p).toFixed(1)} · ${nRates(p) + 1} ratings`; if (first && fresh) { const d = $('#pm .media > div:last-of-type .dv'); if (d) develop(d, devCount(p) / NEED * 100, 800); } });
+  $('#sh').onclick = () => shareSheet(p);
+}
+
+/* ================= TOOLS INDEX ================= */
+let TQ = '';
+function toolsPage(type) {
+  toolCard.n = 0;
+  const cur = TYPES[type] ? type : 'photo-models';
+  app.innerHTML = `<div class="wrap"><div class="thero"><span class="tag"><span class="dot"></span>40 tools from AutoHDR’s creators</span><h1>Pick a look. Upload. Post.</h1><p>Each tool shows the result and the exact photos it needs.</p>
+  <label class="search">${ICON.search}<span class="sr">Search tools</span><input id="tq" type="search" placeholder="Search twilight, pool, kitchen…" autocomplete="off" value="${esc(TQ)}"></label></div>
+  <div class="tabs2" role="tablist" aria-label="Kind of tool">${Object.keys(TYPES).map(ty => `<a role="tab" aria-selected="${ty === cur}" class="${ty === cur ? 'on' : ''}" href="#tools-${ty}">${TYPEP[ty]}</a>`).join('')}</div>
+  <div id="tres"></div></div>`;
+  const draw = () => {
+    const q = TQ.trim().toLowerCase();
+    const ts = (q ? D.tools.filter(t => (t.name + ' ' + t.d + ' ' + t.by + ' ' + TYPES[t.type]).toLowerCase().includes(q)) : D.tools.filter(t => t.type === cur)).sort((a, b) => toolStats(b.id).n - toolStats(a.id).n);
+    $$('.tabs2 a').forEach(x => x.classList.toggle('dim2', !!q));
+    $('#tres').innerHTML = q ? (ts.length ? `<p class="mute" style="margin:6px 0 14px">${ts.length} tool${ts.length > 1 ? 's' : ''} match “${esc(TQ.trim())}”</p><div class="trow">${ts.map(toolCard).join('')}</div>` : `<div class="empty"><h3>No tool matches “${esc(TQ.trim())}”</h3><p>Try a room, a time of day or a builder’s name.</p></div>`)
+      : `<p class="mute" style="margin:6px 0 16px">${TYPED[cur]}</p><div class="trow">${ts.map(toolCard).join('')}</div>`;
   };
   draw();
-  $('#q').oninput = e => draw(e.target.value);
-  $$('[data-shot]').forEach(b => b.onclick = () => { CR.shot = CR.shot === b.dataset.shot ? null : b.dataset.shot; $$('[data-shot]').forEach(x => x.classList.toggle('on', x.dataset.shot === CR.shot)); draw($('#q').value); if (CR.shot) $('#tl').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  wireAd();
-  $$('[data-ct]').forEach(b => b.onclick = () => go(b.dataset.ct === 'all' ? 'create' : 'create-' + b.dataset.ct));
+  $('#tq').oninput = e => { TQ = e.target.value; toolCard.n = 0; draw(); };
 }
 function toolCard(t) {
-  const a = A[t.creator], st = toolStats(t.id);
-  const pv = a.v ? `<video muted loop playsinline preload="none" poster="${a.o.poster}" src="${a.o.src}"></video><span class="pill" style="position:absolute;top:10px;left:10px">${ICON.play.replace('class="ico f"', 'class="ico f" style="width:11px;height:11px"')} ${a.o.dur.toFixed(0)}s</span>` : `<img loading="lazy" src="${a.o.src}" alt="${esc(a.o.alt)}">${a.i[0] ? `<div class="b"><img loading="lazy" src="${a.i[0].src}" alt=""></div>` : ''}`;
-  const need = t.type === 'video-templates' ? `<span class="need"><i>${a.i.length}</i> photos</span>` : `<span class="need">${t.inputs.map((_, i) => `<i>${i + 1}</i>`).join('')} ${t.inputs.length === 1 ? 'photo' : 'photos'}</span>`;
-  return `<a class="tc" href="#tool-${t.id}" ${a.v ? 'data-v' : ''}><div class="pv">${pv}</div><div class="bd"><h3>${esc(t.name)}</h3><p class="mute" style="font-size:14px">${esc(t.d)}</p><div class="ft">${need}<span>${stars(st.r)} ${st.r.toFixed(1)} · ${st.n} posts</span></div><span class="dim" style="font-size:12px">by ${esc(t.by)}</span></div></a>`;
+  const c = A[t.creator], st = toolStats(t.id);
+  return `<a class="tc" href="#tool-${t.id}"><div class="media">${dv(c, { edge: false, lazy: (toolCard.n = (toolCard.n || 0) + 1) > 10 })}${c?.v ? `<span class="pill" style="position:absolute;left:10px;top:10px;z-index:3">${ICON.play}${Math.round(c.o.dur)}s</span>` : ''}
+</div>
+  <div class="nm">${esc(t.name)}</div><div class="sm">${t.inputs.length > 1 ? `${t.inputs.length} photos` : t.type === 'video-templates' ? '8+ photos' : '1 photo'} · by ${esc(t.by)}</div></a>`;
 }
 
-/* ---------- TOOL PAGE ---------- */
+/* ================= TOOL PAGE ================= */
+let up = [];
 function toolPage(t) {
-  document.body.classList.add('cta');
-  const remix = JSON.parse(sessionStorage.getItem('ahdr-remix') || 'null'); sessionStorage.removeItem('ahdr-remix');
-  const exs = [t.creator, ...t.ex.filter(x => x !== t.creator)].map(id => A[id]).filter(Boolean);
-  let cur = remix && exs.find(a => a.id === remix.asset) ? exs.findIndex(a => a.id === remix.asset) : 0;
-  const st = toolStats(t.id);
-  const isTpl = t.type === 'video-templates';
-  const slots = isTpl ? [] : t.inputs.map(() => null); // user files per slot
-  let tplFiles = null, sampleFrom = null, result = null;
-  const others = allPosts().filter(p => toolOfPost(p) === t.id).sort((a, b) => points(b) - points(a));
-  const whenTxt = (a, i) => { const r = a.i[i]?.r || []; if (!a.v || !r.length) return ''; return 'Plays at ' + r.map(x => x[0].toFixed(1) + '–' + x[1].toFixed(1) + 's').slice(0, 3).join(', '); };
-  app.innerHTML = `<div class="wrap"><div class="crumb"><a href="#create">Create</a><span>/</span><a href="#create-${t.type}">${TYPEP[t.type]}</a><span>/</span><span style="color:#fff">${esc(t.name)}</span></div>
-  ${remix ? `<div class="result-bar" style="margin-top:12px"><p>${ICON.remix.replace('class="ico"', 'class="ico" style="vertical-align:-4px;color:var(--mint)"')} Recreating <b>${esc(POST()[remix.from]?.au || '')}</b>’s post. Add your photos below and post your version.</p></div>` : ''}
-  <div class="tool"><div class="stage"><div class="screen"><div class="vw" id="vw"></div></div><div id="under"></div>
-   <div class="chips" id="exs" aria-label="Examples">${exs.slice(0, 8).map((a, i) => `<button class="chip ${i === cur ? 'on' : ''}" data-ex="${i}">${i === 0 ? esc(t.label) : esc(SHOOT[a.s]?.name || 'Example ' + i)}</button>`).join('')}${others.length ? `<a class="chip" href="#examples-${t.id}">View all ${others.length} posts →</a>` : ''}</div></div>
-  <div class="thead"><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill m">${TYPES[t.type]}</span>${AD.find(c => c[1] === t.id) ? `<a class="pill" href="#create">${ICON.play.replace('class="ico f"', 'class="ico f" style="width:11px;height:11px"')} Seen in the AutoHDR ad at 0:${String(AD.find(c => c[1] === t.id)[0]).padStart(2, '0')}</a>` : ''}</span><h1>${esc(t.name)}</h1><p class="d">${esc(t.d)}</p>
-   <div class="by">${av(t.by)}<span>Built by <b>${esc(t.by)}</b></span>${stars(st.r)}<span class="mute">${st.r.toFixed(1)}</span></div>
-   <div class="stats"><span><b>${st.n}</b>posts made</span><span><b>${isTpl ? exs[0].i.length : t.inputs.length}</b>${isTpl ? 'photos in the example' : t.inputs.length === 1 ? 'photo needed' : 'photos needed'}</span>${exs[0].v ? `<span><b>${exs[0].o.dur.toFixed(0)}s</b>result</span>` : ''}</div>
-   </div><div class="tinfo"><div class="face">Your face here<br>(recording mode)</div>
-   <div class="recipe" id="recipe"></div>
-   <div class="ctas" id="ctas"></div>
-   <div id="res"></div>
+  document.body.classList.add('tool');
+  const c = A[t.creator];
+  const isV = t.type.startsWith('video'), isT = t.type === 'video-templates';
+  const remixId = (() => { try { const r = sessionStorage.getItem('ahdr-remix'); sessionStorage.removeItem('ahdr-remix'); return r; } catch (e) { return null; } })();
+  const rp = remixId && POSTS()[remixId] && toolOf(POSTS()[remixId]) === t.id ? POSTS()[remixId] : null;
+  const N = isT ? 8 : t.inputs.length;
+  up = new Array(isT ? 0 : N).fill(null);
+  const posts = allPosts().filter(p => toolOf(p) === t.id && !developing(p)).sort((a, b) => points(b) - points(a));
+  const uniq = []; const ua = new Set(); posts.forEach(p => { const k = postAssets(p)[0]?.id; if (!ua.has(k)) { ua.add(k); uniq.push(p); } });
+  const avg = posts.length ? posts.reduce((x, p) => x + rating(p), 0) / posts.length : 0;
+  const dur = c?.o?.dur ? Math.round(c.o.dur) : 0;
+  const outLabel = { 'photo-models': 'Edited photos, same framing', 'photo-presets': 'Your photo with the new look', 'video-presets': `${dur}-second clip`, 'video-templates': `${dur}-second vertical tour` }[t.type];
+  const inLabel = isT ? '8 to 25 listing photos' : t.inputs.length > 1 ? `${t.inputs.length} photos, in order` : t.type === 'photo-models' ? '1 photo or a bracket' : '1 edited photo';
+  const head = isT ? 'Upload 8 to 25 photos like these' : N > 1 ? `Upload these ${N}, in this order` : 'Upload a photo like this';
+  app.innerHTML = `<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><a href="#tools">Tools</a><span>/</span><a href="#tools-${t.type}">${TYPEP[t.type]}</a><span>/</span><span>${esc(t.name)}</span></nav>
+  <div class="tp">
+  <div class="thead"><div class="kind">${TYPES[t.type]}${rp ? ` · <span style="color:#fff">Recreating ${esc(rp.au)}’s edit</span>` : ''}</div><h1>${esc(t.name)}</h1>
+    <p class="lede">${esc(t.d)}</p>
+    <div class="by">${av(t.by)}<span>by <b>${esc(t.by)}</b></span>${posts.length ? `<span class="sep"></span><span>★ ${avg.toFixed(1)}</span><span class="sep"></span><a href="#examples-${t.id}" style="text-decoration:underline;text-underline-offset:3px">${posts.length} post${posts.length > 1 ? 's' : ''}</a>` : ''}<button class="ib" id="rec" style="margin-left:auto;width:34px;height:34px" aria-label="Recording mode" title="Recording mode: keeps the top of the screen clear for your face">${ICON.rec}</button></div></div>
+  <div class="stage"><div class="screen ${isTall(c) ? 'tall' : ''}" id="screen" style="aspect-ratio:${ratio(c)}">${stageHTML(t, c)}</div></div>
+  <div class="tbody">
+    <div class="io"><div><small>You upload</small><b>${inLabel}</b></div><div><small>You get</small><b>${outLabel}</b></div></div>
+    <div class="shots"><h2>${head}</h2>${isT ? templateHTML(t, c) : `<div class="slots n${N}">${t.inputs.map((x, k) => slotHTML(t, c, x, k)).join('')}</div>`}
+    <p class="sline" id="sline" aria-live="polite">${isT ? esc(t.inputs[0].d) : `${N > 1 ? '<b>1</b> ' : ''}<b>${esc(t.inputs[0].n)}.</b> ${esc(t.inputs[0].d)}`}</p></div>
+    <div class="cta" id="cta">${ctaHTML(t, N)}</div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
   </div></div>
-  ${others.length ? `<div class="sub-h"><h2>What photographers made with it</h2><a class="btn ghost sm" href="#examples-${t.id}">View examples in the feed</a></div><div class="made">${others.filter((p, i, arr) => arr.findIndex(q => q.a === p.a) === i).slice(0, 8).map(gridItem).join('')}</div>${looksHTML(t)}` : ''}
-  ${t.type === 'photo-models' || t.type === 'photo-presets' ? `<div class="sub-h"><h2>Before and after</h2><span class="dim" style="font-size:13px">Drag to compare. Same tool, different shoots.</span></div><div class="compare">${exs.filter(a => a.i[0]).slice(0, 8).map(a => `<div class="ci">${baHTML(a.i[0].src, a.o.src)}<p>${esc(SHOOT[a.s]?.name || t.label)}</p></div>`).join('')}</div>` : ''}
-  <div class="more" style="height:20px"></div><div class="tool-pad"></div></div>
-  <div class="cta-bar" id="ctabar"></div>`;
-  $$('.compare .ba').forEach(wireBA);
-  const vw = $('#vw'), under = $('#under');
-  function stage() {
-    const a = result ? result.asset : exs[cur];
-    cleanupStage();
-    if (a.v) {
-      vw.innerHTML = `<video id="sv" ${result ? '' : 'muted'} loop playsinline autoplay preload="auto" poster="${a.o.poster}" src="${a.o.src}"></video><div class="lab"><span class="pill m">${result ? 'Your result' : 'Result'}</span><span class="pill">${a.o.dur.toFixed(1)}s</span></div><button class="sound" aria-label="Turn sound on">${ICON.mute}</button>`;
-      const v = $('#sv'); v.muted = true; v.play().catch(() => { });
-      $('.sound', vw).onclick = e => { v.muted = !v.muted; e.currentTarget.innerHTML = v.muted ? ICON.mute : ICON.vol; v.play().catch(() => { }); };
-      const segs = a.o.tl.length ? a.o.tl : [[0, 0, a.o.dur]];
-      under.innerHTML = `<div class="tl" id="tl" aria-label="Which photo plays when">${segs.map(s => `<div class="sg" data-i="${s[0]}" data-t="${s[1]}" style="flex-grow:${Math.max(.2, s[2] - s[1])}"><img src="${a.i[s[0]]?.src || ''}" alt=""><b>${isTpl ? '' : s[0] + 1}</b></div>`).join('')}<i class="ph" id="ph"></i></div><div class="now" id="now" aria-live="polite"></div>`;
-      const ph = $('#ph'), now = $('#now'), sgs = $$('.sg', under);
-      syncVideo(v, a, (i, tt) => {
-        ph.style.left = (tt / (a.o.dur || 1) * 100) + '%';
-        sgs.forEach(s => s.classList.toggle('on', +s.dataset.i === i && tt >= +s.dataset.t - .001 && (!s.nextElementSibling?.dataset?.t || tt < +s.nextElementSibling.dataset.t)));
-        const name = isTpl ? (a.i[i]?.alt || '') : (t.inputs[i]?.n || a.i[i]?.alt || '');
-        now.innerHTML = isTpl ? `<span class="pill">Photo ${i + 1} of ${a.i.length}</span><span>${esc(name)}</span>` : `<span class="pill m">Shot ${i + 1} of ${t.inputs.length}</span><b>${esc(name)}</b>`;
-        $$('.slot').forEach((s, k) => s.classList.toggle('hot', k === i));
-        $$('.mosaic div').forEach((s, k) => s.classList.toggle('on', k === i));
-      });
-      sgs.forEach(s => s.onclick = () => { v.currentTime = +s.dataset.t + .02; v.play().catch(() => { }); });
-    } else {
-      vw.innerHTML = a.i[0] ? baHTML(a.i[0].src, a.o.src, result ? 'Your photo' : 'Before', result ? 'Your result' : 'After') : `<img src="${a.o.src}" alt="${esc(a.o.alt)}">`;
-      const ba = $('.ba', vw); if (ba) wireBA(ba, true);
-      under.innerHTML = `<div class="now"><span class="pill">${ICON.arrows.replace('class="ico"', 'class="ico" style="width:14px;height:14px"')} Drag to compare</span><span class="mute">${esc(SHOOT[a.s]?.name || t.label)}</span></div>`;
-    }
-  }
-  let stageCleaners = []; function cleanupStage() { stageCleaners.forEach(f => f()); stageCleaners = []; }
-  function recipe() {
-    const a = exs[cur];
-    if (isTpl) {
-      const n = a.i.length;
-      $('#recipe').innerHTML = `<div class="recipe-h"><h2>What to upload</h2><span class="dim" style="font-size:13px">One edited shoot</span></div>
-      <div class="drop" id="drop"><input type="file" accept="image/*" multiple aria-label="Add photos from your shoot">${ICON.upload.replace('class="ico"', 'class="ico" style="width:28px;height:28px;color:var(--mint)"')}<b>${tplFiles ? tplFiles.length + ' photos added' : `Add ${Math.max(10, n - 5)}–${n + 10} edited photos from one listing`}</b><span class="mute" style="font-size:13px">${esc(t.inputs[0]?.d || '')}</span>
-      <div class="mosaic">${(tplFiles || a.i).slice(0, 48).map(x => `<div><img loading="lazy" src="${x.src || x}" alt=""></div>`).join('')}</div>
-      <div class="check">${[[`At least ${Math.max(10, n - 5)} photos`, (tplFiles || []).length >= Math.max(10, n - 5)], ['Exterior shots for the opening and ending', !!tplFiles], ['Living spaces, kitchen and bedrooms', !!tplFiles], ['Music and cuts are built in', true]].map(([l, ok]) => `<div>${ok ? ICON.check.replace('class="ico"', 'class="ico ok" style="width:16px;height:16px"') : '<span style="width:16px;height:16px;border:1.5px solid var(--dim);border-radius:50%;display:inline-block"></span>'}${l}</div>`).join('')}</div></div>`;
-      const inp = $('#drop input'), drop = $('#drop');
-      inp.onchange = () => { if (inp.files.length) { tplFiles = [...inp.files].map(f => URL.createObjectURL(f)); sampleFrom = null; recipe(); ctas(); } };
-      ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, () => drop.classList.add('over'))); ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
-      return;
-    }
-    $('#recipe').innerHTML = `<div class="recipe-h"><h2>${t.inputs.length > 1 ? `Upload ${t.inputs.length} photos, in this order` : 'Upload one photo'}</h2><span class="dim" style="font-size:13px">Example shown in each slot</span></div>
-    ${t.inputs.map((x, i) => `<label class="slot ${slots[i] ? 'done' : ''}" data-slot="${i}"><span class="no">${slots[i] ? ICON.check.replace('class="ico"', 'class="ico" style="width:16px;height:16px"') : i + 1}</span><span class="ex"><img src="${a.i[i]?.src || a.i[0]?.src}" alt="Example: ${esc(a.i[i]?.alt || '')}"><img class="yours" src="${slots[i] || ''}" alt=""><small>${slots[i] ? 'Yours' : 'Example'}</small></span><span class="tx"><b>${esc(x.n)}</b><p>${esc(x.d)}</p>${t.inputs.length > 1 && whenTxt(a, i) ? `<span class="when">${whenTxt(a, i)}</span>` : ''}</span><input type="file" accept="image/*" ${t.type === 'photo-models' ? 'multiple' : ''} aria-label="Add ${esc(x.n)}"></label>`).join('')}`;
-    $$('.slot').forEach(s => {
-      const i = +s.dataset.slot, inp = $('input', s);
-      inp.onchange = () => { if (inp.files[0]) { slots[i] = URL.createObjectURL(inp.files[0]); sampleFrom = null; recipe(); ctas(); xp(5, s); } };
-      s.onmouseenter = () => { const v = $('#sv'); const r = exs[cur].i[i]?.r?.[0]; if (v && r) { v.currentTime = r[0] + .02; } };
-    });
-  }
-  function ready() { return isTpl ? !!tplFiles : slots.every(Boolean); }
-  function ctas() {
-    const n = isTpl ? 0 : slots.filter(Boolean).length, need = isTpl ? 1 : slots.length;
-    const main = ready() ? `<button class="btn mint" data-gen>${ICON.wand}Generate</button>` : isTpl ? `<label class="btn mint" style="position:relative">${ICON.upload}Add photos<input type="file" accept="image/*" multiple style="position:absolute;inset:0;opacity:0" data-pick></label>` : `<label class="btn mint" style="position:relative">${ICON.upload}${n ? `Add photo ${n + 1} of ${need}` : need > 1 ? `Add ${need} photos` : 'Upload a photo'}<input type="file" accept="image/*" ${need > 1 ? 'multiple' : ''} style="position:absolute;inset:0;opacity:0" data-pick></label>`;
-    const html = `${main}<button class="btn ghost" data-sample>Try with sample photos</button><button class="btn ghost sm" data-rec title="Lay the page out for a vertical screen recording">${ICON.rec}Recording mode</button>`;
-    $('#ctas').innerHTML = html; $('#ctabar').innerHTML = `${main}<button class="btn ghost" data-sample style="flex:0 0 auto">Sample</button>`;
-    $$('[data-gen]').forEach(b => b.onclick = generate);
-    $$('[data-sample]').forEach(b => b.onclick = useSample);
-    $$('[data-rec]').forEach(b => b.onclick = () => { document.body.classList.toggle('recmode'); scrollTo(0, 0); toast(document.body.classList.contains('recmode') ? 'Recording mode: result on top, upload button at the bottom, room for your face' : 'Recording mode off'); });
-    $$('[data-pick]').forEach(inp => inp.onchange = () => { const fs = [...inp.files]; if (!fs.length) return; if (isTpl) tplFiles = fs.map(f => URL.createObjectURL(f)); else { let k = 0; slots.forEach((s, i) => { if (!s && fs[k]) slots[i] = URL.createObjectURL(fs[k++]); }); } sampleFrom = null; recipe(); ctas(); });
-  }
-  function useSample() {
-    const pick = exs.find((a, i) => i !== cur && a.i.length >= (isTpl ? 1 : t.inputs.length)) || exs[cur];
-    sampleFrom = pick;
-    if (isTpl) tplFiles = pick.i.map(x => x.src); else t.inputs.forEach((_, i) => slots[i] = pick.i[i]?.src || pick.i[0].src);
-    recipe(); ctas(); toast('Sample photos from ' + (SHOOT[pick.s]?.name || 'the creator’s shoot') + ' added');
-  }
-  function generate() {
-    const out = sampleFrom || exs[cur];
-    const g = document.createElement('div'); g.className = 'gen'; g.innerHTML = `<canvas></canvas><span class="gl">Turning your photos into ${t.type.startsWith('video') ? 'video' : 'an edit'}…</span>`;
-    $('.screen').append(g); $('.screen').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    bitsReveal($('canvas', g), thumb(out), 2600, () => {
-      g.remove(); result = { asset: out, own: !sampleFrom }; stage();
-      $('#res').innerHTML = `<div class="result-bar"><p><b>Your ${t.type.startsWith('video') ? 'video' : 'edit'} is ready.</b> ${result.own ? '<span class="mute">This concept plays the creator’s example in place of real processing.</span>' : 'Post it to the live feed and see how it ranks.'}</p><button class="btn mint sm" data-post>${ICON.upload}Post to feed</button><button class="btn ghost sm" data-again>Edit again</button></div>`;
-      $('[data-post]').onclick = () => publishSheet(t, out, remix);
-      $('[data-again]').onclick = () => { result = null; $('#res').innerHTML = ''; stage(); };
-      xp(10, $('[data-post]'));
-    });
-  }
-  $$('[data-ex]').forEach(b => b.onclick = () => { cur = +b.dataset.ex; result = null; $('#res').innerHTML = ''; $$('[data-ex]').forEach(x => x.classList.toggle('on', x === b)); stage(); recipe(); });
-  stage(); recipe(); ctas();
-  cleaners.push(cleanupStage);
+  <section class="made"><div class="made-h"><div><h2>Made with ${esc(t.name)}</h2><p class="mute" style="margin-top:6px">Real posts from the live feed.</p></div>${uniq.length > 6 ? `<a class="btn sm" href="#examples-${t.id}">See all ${posts.length}</a>` : ''}</div>
+  ${uniq.length ? `<div class="grid ${uniq.length < 3 ? 'few' : ''}" id="mg">${uniq.slice(0, 6).map(cardHTML).join('')}</div>` : `<div class="empty"><h3>Nobody has posted with it yet</h3><p>Be the first. First posts go to the front of the darkroom.</p></div>`}</section></div>`;
+  wireStage(t, c, c); wireCards(app); autoVideos($('#mg') || app);
+  $('#rec').onclick = () => { document.body.classList.toggle('recmode'); toast(document.body.classList.contains('recmode') ? 'Recording mode: the top of the screen stays clear for your face' : 'Recording mode off'); };
+  wireUpload(t, c, N);
 }
-function looksHTML(t) {
-  if (t.type !== 'photo-models' && t.type !== 'photo-presets') return '';
-  const peers = D.tools.filter(x => x.type === t.type && x.id !== t.id);
-  return `<div class="sub-h"><h2>Compare other looks</h2><span class="dim" style="font-size:13px">${t.type === 'photo-models' ? 'Every model is trained by a different photographer' : 'Same idea, different styles'}</span></div><div class="compare">${peers.map(x => { const a = A[x.creator]; return `<a class="ci" href="#tool-${x.id}"><img loading="lazy" src="${a.o.src}" alt="${esc(a.o.alt)}" style="width:100%;aspect-ratio:4/3;object-fit:cover"><p><b style="color:#fff">${esc(x.name)}</b> · ${esc(x.by)}<br>${esc(x.d)}</p></a>`; }).join('')}</div>`;
+function stageHTML(t, c) {
+  if (c.v) return `${dv(c, { lazy: false, edge: false })}<video id="tv" src="${M(c.o.src)}" poster="${M(c.o.poster)}" muted playsinline loop autoplay preload="auto" style="position:absolute;inset:0"></video>
+  <div class="cap"><span class="pill">${esc(t.label || 'Creator example')}</span></div><button class="ib snd" id="snd" aria-label="Turn sound on">${ICON.mute}</button>`;
+  return `<div class="ba" id="ba" style="--x:50%"><img src="${M(c.i[0].src)}" alt="Before"><img class="top" src="${M(c.o.src)}" alt="${esc(c.o.alt)}"><span class="knob"></span><span class="pill l">Before</span><span class="pill r">After</span></div><div class="cap"><span class="pill">${esc(t.label || 'Creator example')}</span></div>`;
 }
-function baHTML(before, after, lb = 'Before', la = 'After') { return `<div class="ba" style="--x:50%"><img src="${before}" alt="${lb}"><img class="top" src="${after}" alt="${la}"><span class="bar"></span><span class="knob">${ICON.arrows}</span><span class="l pill">${lb}</span><span class="r pill">${la}</span></div>`; }
-function wireBA(el, intro) {
-  const set = x => el.style.setProperty('--x', Math.max(0, Math.min(100, x)) + '%');
-  const mv = e => { const r = el.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); };
-  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); mv(e); el.onpointermove = mv; });
-  el.addEventListener('pointerup', () => el.onpointermove = null);
-  el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', 'Before and after');
-  el.addEventListener('keydown', e => { const x = parseFloat(el.style.getPropertyValue('--x')) || 50; if (e.key === 'ArrowLeft') set(x - 5); if (e.key === 'ArrowRight') set(x + 5); });
-  if (intro && !matchMedia('(prefers-reduced-motion: reduce)').matches) { let t0 = null; const f = ts => { t0 ??= ts; const k = (ts - t0) / 1600; if (k > 1) return set(50); set(50 + Math.sin(k * Math.PI * 2) * 28 * (1 - k)); requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function slotHTML(t, c, x, k) {
+  const src = c.i[k]?.src;
+  return `<button class="slot" data-k="${k}" aria-label="Photo ${k + 1}: ${esc(x.n)}. ${esc(x.d)}"><span class="th"><img class="ex" src="${M(src)}" alt="" loading="eager"><span class="yours"></span><span class="no">${k + 1}</span><span class="ok">${ICON.check}</span><i class="pr"></i></span><span class="slab">${esc(x.n)}</span></button>`;
 }
-
-/* ---------- publish + share ---------- */
-function sheet(html) { const s = document.createElement('div'); s.className = 'scrim'; s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><button class="x" aria-label="Close">${ICON.x}</button>${html}</div>`; document.body.append(s); const close = () => s.remove(); s.onclick = e => { if (e.target === s) close(); }; $('.x', s).onclick = close; addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); removeEventListener('keydown', k); } }); return s; }
-function publishSheet(t, a, remix) {
-  const sh = a.s && SHOOT[a.s];
-  let pick = 'one';
-  const s = sheet(`<h2>Post to the live feed</h2><p class="mute">Photographers see it in Fresh today, rate it and can recreate it.</p>
-  <div class="opts"><button class="opt on" data-o="one"><img src="${thumb(a)}" alt=""><b>Just this ${a.v ? 'video' : 'photo'}<br><span>${esc(t.name)}</span></b></button>
-  ${sh ? `<button class="opt" data-o="shoot"><img src="${thumb(A[sh.a[0]])}" alt=""><b>The whole shoot<br><span>${sh.a.length} results from ${esc(sh.name)}</span></b></button>` : ''}</div>
-  <button class="btn mint" data-go>${ICON.upload}Post it</button>`);
-  $$('[data-o]', s).forEach(b => b.onclick = () => { pick = b.dataset.o; $$('[data-o]', s).forEach(x => x.classList.toggle('on', x === b)); });
-  $('[data-go]', s).onclick = () => {
+function templateHTML(t, c) {
+  return `<div class="contact" id="contact">${c.i.slice(0, 12).map((x, k) => `<div class="ct"><img class="ex" src="${M(x.src)}" alt="" loading="lazy"><span class="yours"></span></div>`).join('')}</div>`;
+}
+function ctaHTML(t, N, state = 'empty') {
+  const isT = t.type === 'video-templates';
+  if (state === 'ready') return `<button class="btn mint lg" id="gen">${ICON.lines}Make my ${t.type.startsWith('video') ? 'video' : 'photo'}</button><button class="btn lg" id="clear">Start over</button>`;
+  if (state === 'part') return `<button class="btn mint lg" id="upb">${ICON.upload}Add ${Math.max(1, N - up.filter(Boolean).length)} more</button><button class="btn lg" id="smp">Use samples</button>`;
+  return `<button class="btn mint lg" id="upb">${ICON.upload}Upload ${isT ? 'photos' : N > 1 ? `${N} photos` : 'a photo'}</button><button class="btn lg" id="smp">Try sample${N > 1 ? 's' : ''}</button>`;
+}
+function setLine(t, k) { const l = $('#sline'); if (!l || t.type === 'video-templates') return; const x = t.inputs[k]; if (x) l.innerHTML = `${t.inputs.length > 1 ? `<b>${k + 1}</b> ` : ''}<b>${esc(x.n)}.</b> ${esc(x.d)}`; }
+function wireStage(t, c, res) {
+  const ba = $('#ba'); if (ba) wireBA(ba);
+  $$('.slot').forEach(b => { b.addEventListener('mouseenter', () => setLine(t, +b.dataset.k)); b.addEventListener('focus', () => setLine(t, +b.dataset.k)); });
+  const v = $('#screen video'); if (!v || !res.o.tl?.length) return;
+  $('#snd') && ($('#snd').onclick = () => { v.muted = !v.muted; $('#snd').innerHTML = v.muted ? ICON.mute : ICON.vol; $('#snd').setAttribute('aria-label', v.muted ? 'Turn sound on' : 'Turn sound off'); });
+  v.addEventListener('playing', () => v.classList.add('on'));
+  const tl = res.o.tl, slots = $$('.slot');
+  let last = -1, stop = false;
+  const tick = () => {
+    if (stop || !v.isConnected) return;
+    const tt = v.currentTime; const s = tl.find(x => x[1] <= tt && tt < x[2]) || tl[tl.length - 1]; const k = s ? s[0] : 0;
+    slots.forEach((b, j) => { const seg = tl[j]; $('.pr', b).style.width = (j === k && seg ? Math.max(0, Math.min(1, (tt - seg[1]) / (seg[2] - seg[1]))) * 100 : 0) + '%'; });
+    if (k !== last) { last = k; slots.forEach((b, j) => b.classList.toggle('on', j === k)); if (!$('.slot:hover')) setLine(t, k); }
+    v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
+  };
+  v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
+  v.addEventListener('play', () => { if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); });
+  cleaners.push(() => { stop = true; });
+  const seek = k => { const s = tl.find(x => x[0] === k); if (s) { v.currentTime = s[1] + .02; v.play().catch(() => { }); } };
+  slots.forEach(b => { b.addEventListener('mouseenter', () => { if (!up.some(Boolean) || res !== c) seek(+b.dataset.k); }); b.addEventListener('click', () => { if (!up.some(Boolean) || res !== c) seek(+b.dataset.k); }); });
+}
+function wireBA(el) {
+  let drag = false;
+  const set = e => { const r = el.getBoundingClientRect(); const x = Math.max(0, Math.min(1, ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width)); el.style.setProperty('--x', x * 100 + '%'); };
+  el.addEventListener('pointerdown', e => { drag = true; el.setPointerCapture?.(e.pointerId); set(e); });
+  el.addEventListener('pointermove', e => { if (drag || e.pointerType === 'mouse') set(e); });
+  el.addEventListener('pointerup', () => drag = false);
+  el.addEventListener('pointerleave', () => { drag = false; });
+  if (!RM) { let x = 50, dir = -1; const id = setInterval(() => { if (drag) return; x += dir * .6; if (x < 22 || x > 78) dir *= -1; el.style.setProperty('--x', x + '%'); }, 30); const stopA = () => clearInterval(id); el.addEventListener('pointerdown', stopA, { once: true }); el.addEventListener('pointerenter', stopA, { once: true }); setTimeout(stopA, 5000); cleaners.push(stopA); }
+}
+/* a filled slot: the user's photo develops from its drawing (samples), or fades in (their own files) */
+function yoursHTML(src) { const own = /^blob:/.test(src); return own ? `<img src="${src}" alt="">` : `<div class="dv" style="--p:0%"><img class="bp" src="${M(BP(src))}" alt=""><img class="ph" src="${M(src)}" alt=""><i class="edge"></i></div>`; }
+function wireUpload(t, c, N) {
+  const isT = t.type === 'video-templates';
+  const file = $('#file'); let sel = -1, sample = null;
+  const state = () => { const n = up.filter(Boolean).length; return isT ? (n >= N ? 'ready' : n ? 'part' : 'empty') : n === N ? 'ready' : n ? 'part' : 'empty'; };
+  const paint = () => {
+    const cells = isT ? $$('#contact .ct') : $$('.slot');
+    cells.forEach((b, k) => { const has = !!up[k], y = $('.yours', b); if (has && y.dataset.src !== up[k]) { y.dataset.src = up[k]; y.innerHTML = yoursHTML(up[k]); const d = $('.dv', y); if (d) develop(d, 100, RM ? 10 : 900); } if (!has) { y.dataset.src = ''; y.innerHTML = ''; } b.classList.toggle('full', has); b.classList.toggle('sel', sel === k); });
+    $('#cta').innerHTML = ctaHTML(t, N, state()); wire();
+    const h = $('.shots h2'); if (h) h.textContent = up.some(Boolean) ? (isT ? `Your ${up.length} photos` : N > 1 ? `Your ${N} photos, in order` : 'Your photo') : (isT ? 'Upload 8 to 25 photos like these' : N > 1 ? `Upload these ${N}, in this order` : 'Upload a photo like this');
+  };
+  const fill = (srcs, animate) => {
+    if (isT) up = srcs.slice(0, 25); else srcs.slice(0, N).forEach(s => { const j = up.indexOf(null); if (j >= 0) up[j] = s; });
+    if (!animate || RM) return paint();
+    const keep = up.slice(); up = isT ? [] : up.map(() => null);
+    keep.forEach((s, k) => setTimeout(() => { if (isT) up.push(s); else up[k] = s; paint(); }, 120 + k * (isT ? 80 : 260)));
+  };
+  const wire = () => {
+    $('#upb') && ($('#upb').onclick = () => file.click());
+    $('#smp') && ($('#smp').onclick = () => { sample = pickSample(t, c); up = isT ? [] : up.map(() => null); $('.shots').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' }); fill(sample.i.map(x => x.src), true); });
+    $('#clear') && ($('#clear').onclick = () => { up = isT ? [] : up.map(() => null); sample = null; paint(); });
+    $('#gen') && ($('#gen').onclick = () => generate(t, c, sample));
+  };
+  file.onchange = () => { const fs = [...file.files].filter(f => f.type.startsWith('image/')); if (!fs.length) { toast('Those files aren’t photos. Try JPG, PNG or HEIC.'); return; } sample = null; fill(fs.map(f => URL.createObjectURL(f)), true); file.value = ''; if (!isT && fs.length > N) toast(`This tool uses ${N} photos. The first ${N} are in.`); else if (!isT && N > 1) toast('Tap two photos to swap them'); };
+  const zone = $('.tbody');
+  ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('over'); }));
+  zone.addEventListener('drop', e => { const fs = [...(e.dataTransfer?.files || [])].filter(f => f.type.startsWith('image/')); if (fs.length) { sample = null; fill(fs.map(f => URL.createObjectURL(f)), true); } });
+  $$('.slot').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k; if (!up.some(Boolean)) return; if (sel < 0) { if (!up[k]) { file.click(); return; } sel = k; paint(); } else { if (sel !== k) { [up[sel], up[k]] = [up[k], up[sel]]; } sel = -1; paint(); } }));
+  wire();
+}
+function pickSample(t, c) { const used = new Set(allPosts().filter(p => toolOf(p) === t.id).slice(0, 12).map(p => p.a)); const opts = (t.ex || []).map(id => A[id]).filter(a => a && a.i?.length >= (t.type === 'video-templates' ? 1 : t.inputs.length) && a.id !== c.id); return opts.find(a => !used.has(a.id)) || opts[0] || c; }
+function generate(t, c, sample) {
+  const res = sample || c, s = $('#screen'), own = !sample;
+  s.closest('.stage').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
+  s.style.aspectRatio = ratio(res); s.classList.toggle('tall', isTall(res));
+  s.innerHTML = `${dv(res, { p: 0, lazy: false, dev: true })}<div class="gen" id="gp"><span class="pill">${ICON.lines}Developing…</span></div>`;
+  $('#cta').innerHTML = `<button class="btn mint lg" disabled>Developing your ${t.type.startsWith('video') ? 'video' : 'photo'}…</button>`;
+  const d = $('.dv', s);
+  setTimeout(() => $('#gp')?.remove(), 700);
+  develop(d, 100, RM ? 10 : 2400);
+  setTimeout(() => {
+    d.classList.add('flash');
+    if (res.v) { s.insertAdjacentHTML('beforeend', `<video src="${M(res.o.src)}" poster="${M(res.o.poster)}" muted playsinline loop autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2"></video>`); const nv = $('video', s); nv.addEventListener('playing', () => nv.classList.add('on'), { once: true }); nv.play().catch(() => { }); }
+    s.insertAdjacentHTML('beforeend', `<div class="cap"><span class="pill">${own ? 'Example result · processing is simulated' : 'Your result'}</span></div>`);
+    if (!res.v && res.i?.[0]?.src) { s.insertAdjacentHTML('beforeend', `<button class="pill bab" id="bat" aria-pressed="false">${ICON.eye}Before / after</button>`); }
+    wireStage(t, c, res);
+    $('#cta').innerHTML = `<button class="btn mint lg" id="pst">${ICON.upload}Post it</button><a class="btn lg" id="dl" href="${M(res.o.src)}" download>${ICON.download}Save</a><button class="btn lg" id="shr">${ICON.share}Share</button><button class="btn lg ghost" id="again" aria-label="Start over">${ICON.remix}</button>`;
+    $('#pst').onclick = () => publishSheet(t, res, sample);
+    $('#shr').onclick = () => { const url = shareUrl('tool-' + t.id); if (navigator.share) navigator.share({ title: t.name, text: `I made this with ${t.name} on AutoHDR`, url }).catch(() => { }); else (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => toast('Link copied. Friends open it and make their own.'), () => toast(url)); };
+    $('#again').onclick = () => render();
+    $('#bat')?.addEventListener('click', e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); $('#cmp')?.remove(); if (!on) return;
+      s.insertAdjacentHTML('beforeend', `<div id="cmp" class="ba" style="--x:50%;position:absolute;inset:0;z-index:6"><img src="${M(res.i[0].src)}" alt="Before"><img class="top" src="${M(res.o.src)}" alt="After"><span class="knob"></span><span class="pill l">Before</span><span class="pill r">After</span></div>`); wireBA($('#cmp')); });
+  }, RM ? 50 : 2500);
+}
+function publishSheet(t, res, sample) {
+  const shoot = sample?.s && SHOOT[sample.s];
+  let which = 'one';
+  const s = sheet(`<h2>Post to the live feed</h2><p class="mute" style="font-size:14px">It starts in the darkroom as a line drawing. Ten ratings from other photographers and it develops into the main feed.</p>
+  <button class="opt on" data-w="one">${dv(res, { edge: false })}<span><b>Just this ${res.v ? 'video' : 'photo'}</b><span>${esc(t.name)}</span></span></button>
+  ${shoot ? `<button class="opt" data-w="shoot"><img src="${M(thumb(A[shoot.a[0]]))}" alt=""><span><b>The whole shoot</b><span>${shoot.a.length} results from ${esc(shoot.name)}</span></span></button>` : ''}
+  <button class="btn mint lg" id="go">Post it</button>`);
+  $$('.opt', s).forEach(b => b.onclick = () => { which = b.dataset.w; $$('.opt', s).forEach(x => x.classList.toggle('on', x === b)); });
+  $('#go', s).onclick = () => {
     const id = 'you-' + Date.now().toString(36);
-    const p = { id, mine: true, ty: pick === 'shoot' ? 'shoot' : t.type, au: 'You', l: 0, r: 0, at: NOW.toISOString(), s: a.s, a: a.id, tool: t.id, remixOf: remix?.from || null };
+    const p = { id, mine: true, au: 'You', l: 0, r: 0, at: NOW.toISOString(), tool: t.id, dc: 3, ty: which === 'shoot' ? 'shoot' : 'single', s: which === 'shoot' ? shoot.id : null, a: res.id, mineAssets: which === 'shoot' ? null : [res.id] };
     S.mine.unshift(p); xp(25); save(); s.remove();
-    go('post-' + id); setTimeout(() => shareSheet(p, true), 350);
+    shareSheet(p, true);
   };
 }
+function shareUrl(h) { return location.href.split('#')[0] + '#' + h; }
 function shareSheet(p, fresh) {
-  const a = postAssets(p)[0], t = TOOL[toolOfPost(p)] || TOOL[a?.t];
-  const url = shareUrl('post-' + p.id);
-  const s = sheet(`<h2>${fresh ? 'Posted. Now share it' : 'Share this post'}</h2><p class="mute">${fresh ? 'Friends who open your link can see your inputs and recreate it in one tap. You earn points when they post their version.' : 'Your friend sees who shot it and can recreate it with the same tool.'}</p>
-  <div class="story"><img src="${thumb(a)}" alt=""><span class="logo"><img src="brand/logo.png" alt="">AutoHDR</span><span class="s-t"><b>${esc(p.au === 'You' ? 'My edit' : p.au)}</b>${t ? 'Made with ' + esc(t.name) : ''}<span class="pill m" style="justify-self:start;margin-top:4px">${ICON.remix.replace('class="ico"', 'class="ico" style="width:11px;height:11px"')} Recreate it</span></span></div>
-  <div class="link"><span>${esc(url)}</span><button class="btn pri sm" data-copy>Copy link</button></div>
-  <p class="note">Story-sized card for Instagram and TikTok. Links open the post without signing in.</p>`);
-  $('[data-copy]', s).onclick = async e => { try { await navigator.clipboard.writeText(url); e.target.textContent = 'Copied'; xp(5, e.target); } catch (err) { e.target.textContent = 'Select the link above'; } };
+  const url = shareUrl('post-' + p.id), t = TOOL[toolOf(p)];
+  const s = sheet(`<h2>${fresh ? 'Posted. Now get it developed.' : 'Share this edit'}</h2><p class="mute" style="font-size:14px">${fresh || developing(p) ? 'Send it to friends. Each rating develops it 10% until it’s live for everyone, and every friend who taps Recreate counts toward your rank.' : `Your friend opens it, sees who shot it and can recreate it with ${t ? esc(t.name) : 'the same tool'} in one tap.`}</p>
+  <div class="link"><span>${esc(url)}</span><button class="btn sm white" id="cp">${ICON.copy}Copy</button></div>
+  ${navigator.share ? `<button class="btn" id="ns">${ICON.share}More ways to share</button>` : ''}
+  ${fresh ? `<button class="btn mint" id="see">See it in the darkroom</button>` : ''}`);
+  $('#cp', s).onclick = () => { (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => toast('Link copied'), () => toast('Copy the link above')); };
+  $('#ns', s)?.addEventListener('click', () => navigator.share({ title: 'AutoHDR', text: `Made with ${t ? t.name : 'AutoHDR'}`, url }).catch(() => { }));
+  $('#see', s)?.addEventListener('click', () => { s.remove(); F = { ...F0 }; go('feed'); setTimeout(() => $('.tray')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200); });
 }
+function sheet(html) {
+  const s = document.createElement('div'); s.className = 'scrim'; s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><button class="ib x" aria-label="Close">${ICON.x}</button>${html}</div>`;
+  document.body.append(s); const close = () => { s.remove(); removeEventListener('keydown', k); };
+  const k = e => { if (e.key === 'Escape') close(); };
+  s.onclick = e => { if (e.target === s) close(); }; $('.x', s).onclick = close; addEventListener('keydown', k);
+  setTimeout(() => $('.sheet button:not(.x), .sheet input', s)?.focus({ preventScroll: true }), 50);
+  watchDevelop(s);
+  return s;
+}
+
+/* ================= LEADERBOARD ================= */
+let LB = { tab: 'photographers', win: 'week' };
+function board(tab, win) {
+  const span = { day: 1, week: 7, month: 31, all: 1e9 }[win];
+  const ps = allPosts().filter(p => !p.mine && age(p) <= span);
+  const prev = allPosts().filter(p => !p.mine && age(p) > span && age(p) <= span * 2);
+  const agg = (list, keyf) => { const m = {}; list.forEach(p => { const k = keyf(p); if (!k) return; (m[k] ??= { name: k, pts: 0, n: 0, recs: 0, best: [], tools: new Set() }); const r = m[k]; r.pts += points(p); r.n++; r.recs += recs(p); r.best.push(p); if (toolOf(p)) r.tools.add(toolOf(p)); }); return m; };
+  const kf = tab === 'builders' ? p => TOOL[toolOf(p)]?.by : p => p.au;
+  const cur = agg(ps, kf), old = agg(prev, kf);
+  const oldRank = Object.values(old).sort((a, b) => b.pts - a.pts).map(r => r.name);
+  const rows = Object.values(cur).sort((a, b) => b.pts - a.pts);
+  rows.forEach((r, i) => { const o = oldRank.indexOf(r.name); r.move = o < 0 ? 'new' : o - i; r.best.sort((a, b) => points(b) - points(a)); });
+  return rows;
+}
+function leadersPage() {
+  const rows = board(LB.tab, LB.win), b = LB.tab === 'builders';
+  const myPts = S.mine.reduce((s, p) => s + 40, 0) + S.xp;
+  const myRank = rows.filter(r => r.pts > myPts).length + 1, ahead = rows[myRank - 2];
+  app.innerHTML = `<div class="wrap"><div class="lb-h"><span class="tag" style="color:var(--gold)">${ICON.trophy}Season 1 · ${{ day: 'Today', week: 'This week', month: 'This month', all: 'All time' }[LB.win]}</span><h1>${b ? 'Top tool builders' : 'Top photographers'}</h1>
+  <p>${b ? 'Builders climb when photographers post with their tools and rate the results.' : 'Ratings from the darkroom, likes, and every time someone recreates your edit. Today resets at midnight. All time never does.'}</p></div>
+  <div class="lb-c"><div class="seg">${[['photographers', 'Photographers'], ['builders', 'Tool builders']].map(([k, l]) => `<button class="${LB.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div><div class="seg">${[['day', 'Today'], ['week', 'Week'], ['month', 'Month'], ['all', 'All time']].map(([k, l]) => `<button class="${LB.win === k ? 'on' : ''}" data-win="${k}">${l}</button>`).join('')}</div></div>
+  ${rows.length >= 3 ? `<div class="podium">${[1, 0, 2].map(i => { const r = rows[i]; const p = r.best[0]; const bt = b ? D.tools.filter(t => t.by === r.name).sort((x, y) => toolStats(y.id).n - toolStats(x.id).n)[0] : null; return `<a class="pod p${i + 1}" href="${bt ? `#tool-${bt.id}` : `#u-${encodeURIComponent(r.name)}`}">${dv(bt ? A[bt.creator] : postAssets(p)[0], { edge: false, dev: true, p: 0 }).replace('<div class="dv ', `<div data-in="pod-${LB.tab}-${LB.win}-${i}" class="dv `)}<div class="in"><span class="rk">${i + 1}</span>${b ? '' : av(r.name)}<b>${esc(r.name)}</b><span class="pts">${r.pts.toLocaleString()}</span><small>${b ? `${r.tools.size} tool${r.tools.size > 1 ? 's' : ''} · ${r.n} post${r.n > 1 ? 's' : ''} with them` : `${r.n} post${r.n > 1 ? 's' : ''} · recreated ${r.recs}×`}</small></div></a>`; }).join('')}</div>` : ''}
+  <div class="lb" role="list">${rows.slice(3, 20).map((r, i) => rowHTML(r, i + 4 + (!b && r.pts < myPts ? 1 : 0), b)).join('') || (rows.length < 3 ? `<div class="empty"><h3>Quiet so far</h3><p>No one has posted in this window yet. Be first.</p></div>` : '')}
+  ${b ? '' : `<div class="lr me" role="listitem"><span class="rk">${myRank}</span><span class="nm">${av('You')}<div><b>You ${lvl('You')}</b><span>${ahead ? `${(ahead.pts - myPts + 1).toLocaleString()} points to pass ${esc(ahead.name)}` : 'You’re on top'}</span></div></span><span class="th"></span><span class="pts">${myPts.toLocaleString()}<small>points</small></span></div>`}</div>
+  <div class="how"><div><b>Get developed</b><p>New posts land in the darkroom. Ten ratings and yours is live for everyone. First posts always go to the front.</p></div><div><b>Get recreated</b><p>Every time someone taps Recreate on your edit and posts, you earn 5 points. That’s how a good edit keeps paying.</p></div><div><b>Stay on the board</b><p>Weekly winners get featured on AutoHDR’s Instagram. All-time ranks stay on your profile for good.</p></div></div></div>`;
+  $$('[data-tab]').forEach(x => x.onclick = () => { LB.tab = x.dataset.tab; leadersPage(); });
+  $$('[data-win]').forEach(x => x.onclick = () => { LB.win = x.dataset.win; leadersPage(); });
+  watchDevelop(app);
+}
+function rowHTML(r, n, b) {
+  const mv = r.move === 'new' ? '<small class="up">new</small>' : r.move > 0 ? `<small class="up">▲${r.move}</small>` : r.move < 0 ? `<small class="down">▼${-r.move}</small>` : '<small class="dim">–</small>';
+  const bt = b && D.tools.find(t => t.by === r.name); return `<a class="lr" role="listitem" href="${bt ? `#tool-${bt.id}` : `#u-${encodeURIComponent(r.name)}`}"><span class="rk">${n}${mv}</span><span class="nm">${b ? `<span class="av" style="background:#1a2f33;color:var(--ice)">${ICON.tools}</span>` : av(r.name)}<div><b>${esc(r.name)} ${b ? '' : lvl(r.name)}</b><span>${b ? [...r.tools].slice(0, 2).map(id => TOOL[id]?.name).join(', ') : `${r.n} post${r.n > 1 ? 's' : ''} · recreated ${r.recs}×`}</span></div></span><span class="th">${(b ? D.tools.filter(t => t.by === r.name).slice(0, 3).map(t => A[t.creator]) : r.best.slice(0, 3).map(p => postAssets(p)[0])).map(a => `<img src="${M(thumb(a))}" alt="" loading="lazy">`).join('')}</span><span class="pts">${r.pts.toLocaleString()}<small>points</small></span></a>`;
+}
+
+/* ================= PROFILE ================= */
+function profilePage(enc) {
+  const name = decodeURIComponent(enc);
+  const ps = allPosts().filter(p => p.au === name && postAssets(p).length).sort((a, b) => points(b) - points(a));
+  if (!ps.length) { app.innerHTML = `<div class="wrap empty"><h3>No posts from ${esc(name)} yet</h3><a class="btn" style="margin-top:16px" href="#feed">Back to the live feed</a></div>`; return; }
+  const wk = board('photographers', 'week'), all = board('photographers', 'all');
+  const rw = wk.findIndex(r => r.name === name) + 1, ra = all.findIndex(r => r.name === name) + 1;
+  const pts = ps.reduce((x, p) => x + points(p), 0), rc = ps.reduce((x, p) => x + recs(p), 0), avg = ps.reduce((x, p) => x + rating(p), 0) / ps.length;
+  const tools = {}; ps.forEach(p => { const t = toolOf(p); if (t) tools[t] = (tools[t] || 0) + 1; });
+  const fav = Object.entries(tools).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => TOOL[id]).filter(Boolean);
+  const me = name === 'You';
+  app.innerHTML = `<div class="wrap"><div class="prof"><div class="prof-h">${av(name, 'xl')}<div><h1>${esc(name)}</h1><p class="mute">${lvl(name)} · ${ps.length} posts${fav.length ? ` · mostly ${fav.map(t => esc(t.name)).join(', ')}` : ''}</p></div>${me ? '' : `<button class="btn ${S.fol[name] ? '' : 'mint'}" id="fol">${S.fol[name] ? 'Following' : 'Follow'}</button>`}</div>
+  <div class="stats"><div><b>${rw ? '#' + rw : '–'}</b><small>this week</small></div><div><b>${ra ? '#' + ra : '–'}</b><small>all time</small></div><div><b>${avg.toFixed(1)}★</b><small>average rating</small></div><div><b>${rc}×</b><small>recreated</small></div><div><b>${pts.toLocaleString()}</b><small>points</small></div></div></div>
+  <div class="made-h" style="margin-top:34px"><h2>Best work</h2></div><div class="grid" id="pg">${ps.slice(0, 12).map(cardHTML).join('')}</div></div>`;
+  wireCards(app); watchDevelop(app); autoVideos(app);
+  $('#fol')?.addEventListener('click', e => { S.fol[name] = !S.fol[name]; save(); profilePage(enc); });
+}
+
+/* ================= ME ================= */
 function meSheet() {
-  const lv = level('You'), cur = Math.pow(lv - 1, 2) * 18, nxt = Math.pow(lv, 2) * 18, pct = Math.round((S.xp - cur) / (nxt - cur) * 100);
-  const posts = S.mine.length, liked = Object.values(S.likes).filter(Boolean).length, rated = Object.keys(S.rates).length;
-  const badges = [['First post', posts > 0, ICON.upload], ['Critic: rate 5 posts', rated >= 5, ICON.star.replace('class="ico f"', 'class="ico f"')], ['3-day streak', S.days >= 3, ICON.fire], ['Recreator', S.mine.some(p => p.remixOf), ICON.remix], ['Daily top 10', false, ICON.medal], ['Weekly crown', false, ICON.crown], ['Tool builder', false, ICON.wand], ['100 recreations', false, ICON.spark]];
-  sheet(`<div style="display:flex;gap:14px;align-items:center">${av('You', 'lg')}<div><h2>You</h2><span class="lvl">Level ${lv}</span> <span class="streak" style="font-size:13px">${S.days}-day streak</span></div></div>
-  <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px"><span>${S.xp} XP</span><span>Level ${lv + 1} at ${nxt} XP</span></div><div class="bar"><i style="width:${Math.max(4, Math.min(100, pct))}%"></i></div></div>
-  <div class="me-grid"><div><b>${posts}</b><span>posts</span></div><div><b>${liked}</b><span>likes given</span></div><div><b>${rated}</b><span>ratings given</span></div></div>
-  <h3 style="font-size:15px">Badges</h3><div class="badges">${badges.map(([n, ok, i]) => `<div class="bdg ${ok ? '' : 'lock'}">${i}${n}</div>`).join('')}</div>
-  <p class="note">Earn XP by posting, rating, voting and sharing. Your progress stays in this browser for the demo. <a class="mint" href="#about" onclick="document.querySelector('.scrim').remove()">Why it’s designed this way</a></p>
-  ${S.mine.length ? `<a class="btn ghost" href="#post-${S.mine[0].id}" onclick="document.querySelector('.scrim').remove()">See your latest post</a>` : `<a class="btn mint" href="#create" onclick="document.querySelector('.scrim').remove()">${ICON.upload}Make your first post</a>`}`);
+  const L = level('You'), cur = (L - 1) * 100, nxt = L * 100, pct = Math.max(4, Math.min(100, (S.xp - cur) / (nxt - cur) * 100));
+  const posted = S.mine.length, rated = Object.keys(S.rates).length;
+  const badges = [['First post', posted > 0], ['First develop', rated > 0], ['Darkroom 5', S.today >= GOAL], [`${S.streak}-day streak`, S.streak >= 3], ['Recreated 10×', false], ['Weekly top 10', false]];
+  sheet(`<div class="who-row">${av('You', 'lg')}<div class="t"><b>You ${lvl('You')}</b><span>${S.xp} XP · ${nxt - S.xp} to level ${L + 1}. Ratings earn 5, developing a post 15, posting 25.</span></div></div>
+  <div class="prog"><i style="width:${pct}%"></i></div>
+  <div class="io"><div><small>Developed today</small><b>${Math.min(S.today, GOAL)} of ${GOAL}</b></div><div><small>Streak</small><b>${S.streak} days</b></div></div>
+  <div class="badges">${badges.map(([n, g]) => `<div class="${g ? 'got' : ''}"><span class="e">${g ? '◆' : '◇'}</span>${esc(n)}</div>`).join('')}</div>
+  <div style="display:flex;gap:8px">${S.mine.length ? `<a class="btn" style="flex:1" href="#u-You">Your profile</a>` : ''}<a class="btn mint" style="flex:1" href="#darkroom">${ICON.star}Rate new posts</a></div>`);
 }
 
-/* ---------- POST PAGE ---------- */
-function postPage(id) {
-  const p = POST()[id];
-  if (!p) { app.innerHTML = `<div class="wrap empty"><h2>This post isn’t here anymore</h2><a class="btn mint" href="#feed">Open the live feed</a></div>`; return; }
-  const as = postAssets(p), t = TOOL[toolOfPost(p)] || TOOL[as[0]?.t];
-  const vers = allPosts().filter(q => q.id !== p.id && t && toolOfPost(q) === t.id).sort((a, b) => points(b) - points(a)).slice(0, 12);
-  const a = as[0];
-  const names = t && t.type !== 'video-templates' ? t.inputs.map(x => x.n) : [];
-  app.innerHTML = `<div class="wrap"><div class="crumb"><a href="#feed">Live feed</a><span>/</span><span style="color:#fff">${esc(p.au)}</span></div><div class="pp"><div class="stream" style="max-width:none">${postHTML(p)}</div>
-  <div class="tinfo"><div class="card" style="display:grid;gap:12px"><div class="who-row">${av(p.au, 'lg')}<div style="flex:1"><b style="font-size:18px">${esc(p.au)}</b> ${lvl(p.au)}<div class="dim" style="font-size:13px">${p.ty === 'shoot' ? 'Shared a whole shoot' : 'Shared a result'} · ${ago(p.at)}${SHOOT[p.s] ? ' · ' + esc(SHOOT[p.s].name) : ''}</div></div><button class="btn ghost sm" id="fol">${S.fol[p.au] ? 'Following' : 'Follow'}</button></div></div>
-  ${a && a.i.length && p.ty !== 'shoot' ? `<div><div class="recipe-h" style="margin-bottom:8px"><h2 style="font-size:18px">What went in</h2><span class="dim" style="font-size:13px">${a.i.length} ${a.i.length === 1 ? 'photo' : 'photos'}, in order</span></div><div class="ins">${a.i.slice(0, 24).map((x, i) => `<figure><img loading="lazy" src="${x.src}" alt="${esc(x.alt)}"><figcaption>${i + 1}. ${esc(names[i] || x.alt)}</figcaption></figure>`).join('')}</div></div>` : ''}
-  ${t ? `<div class="card" style="display:grid;gap:12px"><div style="display:flex;gap:12px;align-items:center"><img src="${thumb(A[t.creator])}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover"><div><span class="dim" style="font-size:12px">${TYPES[t.type]} by ${esc(t.by)}</span><br><b>${esc(t.name)}</b></div></div><p class="mute" style="font-size:14px">${esc(t.d)}</p><a class="btn mint" href="#tool-${t.id}" id="rc">${ICON.remix}Recreate with your photos</a><a class="btn ghost sm" href="#examples-${t.id}">View all ${toolStats(t.id).n} posts made with ${esc(t.name)}</a></div>` : ''}
-  ${vers.length ? `<div><h2 style="font-size:18px;margin-bottom:8px">Other versions</h2><div class="versions">${vers.map(q => `<a href="#post-${q.id}"><img loading="lazy" src="${thumb(postAssets(q)[0])}" alt=""><span>${esc(q.au)}</span></a>`).join('')}</div></div>` : ''}
-  </div></div></div>`;
-  wirePosts(app);
-  $('#fol').onclick = e => { S.fol[p.au] = !S.fol[p.au]; save(); e.target.textContent = S.fol[p.au] ? 'Following' : 'Follow'; };
-  if ($('#rc')) $('#rc').onclick = e => { e.preventDefault(); recreate(p); };
+/* ================= CASE STUDY ================= */
+function storyPage() {
+  const TRAILER = innerWidth < 900 ? 'trailer-phone.mp4' : 'trailer-laptop.mp4';
+  const five = TOOL['five-shot-sunlit-architecture-montage'], c5 = A[five.creator];
+  app.innerHTML = `<article class="wrap story">
+  <span class="tag">Case study · AutoHDR tool pages and live feed</span><h1 style="margin-top:12px">Real photos to show what to upload. Line drawings for the moment it develops.</h1>
+  <p class="lede">Two ideas carry this design. On tool pages, you see the creator’s real photos, numbered, lighting up as each one plays in the result. Across the product, AutoHDR’s bits-to-house hero becomes one motion: a photo starts as a line drawing and develops into the real image. It opens the feed, it shows your result being made, and it’s how new work gets seen.</p>
+  <div class="fig"><video controls playsinline preload="metadata" poster="${M(BP('media/c03.jpg'))}" src="${TRAILER}" style="width:100%;display:block;background:#000;${innerWidth < 900 ? 'max-height:78dvh' : ''}"></video></div><p class="cap2">One minute, recorded in Chrome on the working site: tool page, upload, result, darkroom, feed and leaderboard.</p>
+  <div class="fig shots5">${c5.i.map((x, k) => `<figure><img src="${M(x.src)}" alt="${esc(five.inputs[k].n)}" loading="lazy"><figcaption><b>${k + 1}</b> ${esc(five.inputs[k].n)}</figcaption></figure>`).join('')}</div><p class="cap2">The five photos Five Shot Sunlit Architecture Montage needs, as the tool page shows them.</p>
+  <h2>1. The brief’s hard question</h2>
+  <p>A photographer sees Five Shot Sunlit Architecture Montage in an ad. Which five photos do they need, can they tell the two window shots apart, and where does each land in the video?</p>
+  <p><strong>Answer: the creator’s own five photos, in order, in sync with the video.</strong> Each slot shows a real example with a two-to-four-word name. As the clip plays, the matching slot lights up and fills a small progress bar, so you see shot 2 hand off to shot 3. Hover or tap a slot to read what it needs and jump the video there. On a phone, the video, all five slots and the upload button fit on one screen.</p>
+  <p>Drop your photos in any order and tap two to swap them. Try the samples and each one develops from its line drawing into its slot. Then the result develops on the stage, ending on Post, Save and Share.</p>
+  <h2>2. Getting noticed on day one</h2>
+  <p>Big feeds reward people who already have followers. So every new post starts in <strong>the darkroom</strong>, a strip at the top of the live feed that every member sees first. Posts show as drawings. Each rating develops them 10%. At ten ratings they go live. First posts always go to the front.</p>
+  <div class="loop"><div><b>Post</b>from any tool</div><div><b>Darkroom</b>starts as lines</div><div><b>Rated</b>by 10 members</div><div><b>Live</b>in the main feed</div><div><b>Recreated</b>friends post theirs</div></div>
+  <p>Rating five a day is the daily habit, tracked by the ring in the header. It’s quick, it’s visual and it’s useful: your vote is what makes someone’s photo appear.</p>
+  <h2>3. Why people stay for years</h2>
+  <ul><li><strong>Recreations are the currency.</strong> Every Recreate that turns into a post earns the original photographer 5 points and counts toward the tool builder’s rank. Sharing is how you climb.</li>
+  <li><strong>Boards at four time scales.</strong> Today resets nightly so anyone can win a day. All time never resets, so the greats stay visible.</li>
+  <li><strong>Builders compete too.</strong> They rank by how many photographers post with their tools and how those posts are rated.</li></ul>
+  <h2>4. Marketing and conversion</h2>
+  <ul><li>Ad links land on the tool page with the result already playing and the upload button in reach of a thumb.</li><li>Recording mode keeps the top third of the phone clear for an affiliate’s face, with the result and the upload button below it.</li><li>Prospects see a live, unfiltered feed of real results, each with Recreate.</li></ul>
+  <h2>5. What I left out on purpose</h2>
+  <p>Comments, DMs, stories and follower counts. They add noise and reward the already-famous. Ratings, recreations and the darkroom do the social work with less text and fewer buttons.</p>
+  <h2>6. What I’d test first</h2>
+  <ul><li>Share of first-time visitors who upload from an ad link, with and without the synced example photos.</li><li>Darkroom completion: how many members rate five a day, and for how many days in a row.</li><li>Time for a first post to go live. The goal is under one hour.</li></ul>
+  <p class="dim" style="margin-top:40px;font-size:13px">People, dates, scores and recreation counts are sample data from the AutoHDR design kit. Photos and videos are real example results. Uploads and processing are simulated.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><a class="btn mint" href="#tool-five-shot-sunlit-architecture-montage">Open the Five Shot tool page</a><a class="btn" href="#feed">Open the live feed</a></div></article>`;
+  watchDevelop(app);
 }
 
-
-/* ---------- spotlight hero ---------- */
-function spotPost() { const c = D.posts.filter(p => p.ty !== 'shoot' && postAssets(p)[0] && !postAssets(p)[0].v && age(p) <= 3); return (c.length ? c : D.posts.filter(p => p.ty !== 'shoot' && postAssets(p)[0] && !postAssets(p)[0].v)).sort((a, b) => points(b) - points(a))[0]; }
-function midnight() { const m = new Date(NOW); m.setUTCHours(24, 0, 0, 0); return m; }
-function spotHTML() {
-  const p = spotPost(), a = postAssets(p)[0], t = TOOL[toolOfPost(p)];
-  return `<section class="spot" data-p="${p.id}"><img src="${a.o.src}" alt="${esc(a.o.alt)}"><canvas id="bits" aria-hidden="true"></canvas><div class="spot-t"><p class="k">Yesterday’s best photo</p><h1 class="nm">${esc(p.au)}</h1></div>
-  <div class="spot-b"><a class="who-row" href="#post-${p.id}">${av(p.au)}<span><b>${esc(p.au)}</b> ${lvl(p.au)}<br><span class="mute" style="font-size:13px">with ${esc(t?.name || '')} by ${esc(t?.by || '')} · ${ICON.heart.replace('class="ico"', 'class="ico" style="width:13px;height:13px;vertical-align:-2px"')} ${likes(p).toLocaleString()}</span></span></a>
-  <span class="ctas"><a class="btn pri" href="#tool-${t?.id}" data-spot-remix>${ICON.remix}Recreate</a><a class="btn ghost" href="#tonight">${ICON.crown}Vote tonight <span class="cd dim" data-mid></span></a></span></div></section>`;
-}
-function wireSpot() {
-  const sp = $('.spot'); if (!sp) return;
-  const p = POST()[sp.dataset.p];
-  $('[data-spot-remix]', sp).onclick = e => { e.preventDefault(); recreate(p); };
-  const cv = $('#bits', sp);
-  if (!sessionStorage.getItem('ahdr-intro')) { sessionStorage.setItem('ahdr-intro', '1'); sp.classList.add('intro'); bitsReveal(cv, $('img', sp).src, 2600, () => { cv.remove(); sp.classList.remove('intro'); }); } else cv.remove();
-  const el = $('[data-mid]', sp), end = midnight(), t0 = performance.now();
-  const f = () => { const s = Math.max(0, (end - NOW) / 1000 - (performance.now() - t0) / 1000); el.textContent = `${Math.floor(s / 3600)}h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}m`; };
-  f(); const iv = setInterval(f, 30000); cleaners.push(() => clearInterval(iv));
-}
-
-/* ---------- tool finder + the ad ---------- */
-const CR = { shot: null };
-const SHOTS = [['front', 'House front'], ['room', 'A room'], ['outdoor', 'Pool or yard'], ['shoot', 'A whole shoot'], ['video', 'I want a video']];
-function shotOk(t) {
-  if (!CR.shot) return true;
-  const txt = (t.name + ' ' + t.d + ' ' + t.inputs.map(x => x.n + ' ' + x.d).join(' ')).toLowerCase();
-  if (CR.shot === 'shoot') return t.type === 'photo-models' || t.type === 'video-templates';
-  if (CR.shot === 'video') return t.type.startsWith('video');
-  if (t.type === 'photo-models') return true;
-  if (CR.shot === 'front') return /exterior|front|facade|house|sky|twilight|dusk/.test(txt);
-  if (CR.shot === 'room') return /room|kitchen|bath|living|interior|window|bedroom|dining/.test(txt);
-  if (CR.shot === 'outdoor') return /pool|yard|terrace|lawn|garden|courtyard|shore|patio|deck|outdoor|exterior/.test(txt);
-  return true;
-}
-// chapters of AutoHDR's Instagram ad (from its on-screen captions), [second, tool id]
-const AD = [[2, 'pool-pullback-and-whip'], [18, 'car-arrival-and-walk-to-door'], [24, 'two-angle-interior-detail-montage'], [26, 'warm-bathroom-shadow-detail-and-reveal'], [30, 'courtyard-sunrise-and-coastal-rush-montage'], [36, 'five-shot-sunlit-architecture-montage'], [40, 'pool-terrace-lifestyle'], [46, 'exterior-lights-out-and-interior-reveal'], [50, 'kitchen-wide-and-detail-burst'], [62, 'glass-doors-and-curtains-close']].filter(c => TOOL[c[1]]);
-function adHTML() {
-  return `<section class="ad"><div class="ad-v"><video id="adv" muted loop playsinline preload="metadata" poster="media/ad.jpg" src="media/ad.mp4"></video><span class="pill m" style="position:absolute;top:10px;left:10px">From AutoHDR’s Instagram</span></div>
-  <div class="ad-c"><h2>Saw it in the ad? <span class="mint">Make it.</span></h2><p class="mute">The ad plays real video on top and the AutoHDR preset below. Tap the clip you liked.</p><div class="chap">${AD.map(([s, id]) => { const t = TOOL[id], a = A[t.creator]; return `<div class="ch" data-s="${s}"><button class="ch-t" data-seek="${s}"><span class="tm">0:${String(s).padStart(2, '0')}</span><img loading="lazy" src="${thumb(a)}" alt=""><span><b>${esc(t.name)}</b><span class="dim">${t.inputs.length} ${t.inputs.length === 1 ? 'photo' : 'photos'} · by ${esc(t.by)}</span></span></button><a class="btn ghost sm" href="#tool-${id}">Make this</a></div>`; }).join('')}</div></div></section>`;
-}
-function wireAd() {
-  const v = $('#adv'); if (!v) return; io.observe(v); cleaners.push(() => io.unobserve(v));
-  const chs = $$('.ch');
-  const upd = () => { const t = v.currentTime; let k = -1; AD.forEach((c, i) => { if (t >= c[0] - .5) k = i; }); if (t > 54 && t < 61) k = -1; chs.forEach((c, i) => c.classList.toggle('on', i === k)); };
-  v.addEventListener('timeupdate', upd);
-  $$('[data-seek]', $('.chap')).forEach(b => b.onclick = () => { v.currentTime = +b.dataset.seek + .3; v.play().catch(() => { }); upd(); });
-}
-
-/* ---------- tonight: blind head-to-head voting ---------- */
-function tonightPage() {
-  const day = NOW.toISOString().slice(0, 10);
-  const pool = D.posts.filter(p => p.ty !== 'shoot' && postAssets(p)[0] && !postAssets(p)[0].v).sort((a, b) => age(a) - age(b)).filter((p, i, arr) => arr.findIndex(q => q.a === p.a) === i).slice(0, 10);
-  const pairs = [0, 1, 2, 3, 4].map(i => [pool[i * 2], pool[i * 2 + 1]]).filter(x => x[0] && x[1]);
-  let k = 0; const picks = [];
-  const done = S.voted === day;
-  const end = () => {
-    if (S.voted !== day) { S.voted = day; S.days += 1; save(); xp(25); const st = $('.me-chip .streak'); if (st) st.lastChild.textContent = ' ' + S.days; }
-    scrollTo(0, 0);
-    app.innerHTML = `<div class="wrap vote"><div class="vend card"><span class="pill m" style="justify-self:center">${ICON.check.replace('class="ico"', 'class="ico" style="width:14px;height:14px"')} Judged</span><h1>Your picks are in</h1><p class="mute">Tonight’s crown goes to the photo that wins the most head-to-heads. Results at midnight, in <span data-mid class="cd"></span>.</p>
-    <div class="vpicks">${(picks.length ? picks : pairs.map(x => x[0])).map(p => `<a href="#post-${p.id}"><img src="${thumb(postAssets(p)[0])}" alt=""><span>${esc(p.au)}</span></a>`).join('')}</div>
-    <div class="me-grid"><div><b class="streak">${S.days}</b><span>day streak</span></div><div><b>+25</b><span>XP tonight</span></div><div><b>${pairs.length}</b><span>matchups</span></div></div>
-    <div class="ctas" style="justify-content:center"><a class="btn mint" href="#create">${ICON.upload}Post your own for tomorrow</a><a class="btn ghost" href="#feed">Back to the feed</a></div></div></div>`;
-    const el = $('[data-mid]'), m = midnight(); el.textContent = `${Math.floor((m - NOW) / 3600e3)}h ${String(Math.floor((m - NOW) % 3600e3 / 60e3)).padStart(2, '0')}m`;
-  };
-  if (done || !pairs.length) return end();
-  const draw = () => {
-    const [x, y] = pairs[k];
-    app.innerHTML = `<div class="wrap vote"><div class="vbar">${pairs.map((_, i) => `<i class="${i < k ? 'd' : i === k ? 'c' : ''}"></i>`).join('')}</div><h1>Which one wins tonight?</h1><p class="mute" style="text-align:center">Blind vote. You’ll see who shot each one after you pick.</p>
-    <div class="vs">${[x, y].map((p, i) => { const a = postAssets(p)[0], t = TOOL[toolOfPost(p)]; return `<button class="vc" data-i="${i}"><img src="${a.o.src}" alt="${esc(a.o.alt)}"><span class="vr"><b>${esc(p.au)}</b>${t ? esc(t.name) : ''}</span></button>`; }).join('')}</div>
-    <div class="ctas" style="justify-content:center"><button class="btn ghost sm" data-skip>Skip this pair</button></div></div>`;
-    $$('.vc').forEach(b => b.onclick = () => { const i = +b.dataset.i; $('.vs').classList.add('done'); b.classList.add('win'); picks.push(pairs[k][i]); xp(3, b); setTimeout(next, 1100); });
-    $('[data-skip]').onclick = next;
-  };
-  const next = () => { k++; if (k >= pairs.length) end(); else draw(); };
-  draw();
-}
-
-/* ---------- about this design ---------- */
-function aboutPage() {
-  const items = [
-    ['From an ad to the right upload', 'Every tool page leads with the result, then numbered upload slots in the order the tool needs them. Each slot shows the creator’s own example photo, so the two window views in Five Shot are told apart by picture, not by a paragraph. While the video plays, the timeline and the matching slot light up, so you can see where each photo lands.', 'tool-five-shot-sunlit-architecture-montage'],
-    ['Saw it in the ad? Make it', 'The Create page plays AutoHDR’s Instagram ad with a chapter list of the presets in it. Tapping a moment jumps to that preset’s page, which is where an ad click lands.', 'create'],
-    ['Try before you trust it', 'Try with sample photos fills every slot from a real shoot, and Generate shows the result in seconds. Recording mode puts the result at the top and the upload button at the bottom, with space between for an affiliate’s face.', 'tool-vice-city'],
-    ['A feed worth checking daily', 'Yesterday’s best photo opens the feed with the photographer’s name in lights. Every post credits the photographer and the person who built the tool, has Recreate one tap away, and opens without signing in when shared.', 'feed'],
-    ['Noticed on day one', 'Fresh today puts new photographers above the fold, the daily board resets at midnight, and Tonight asks everyone to judge five blind head-to-heads. Judging builds a streak, so there’s a reason to come back tomorrow.', 'tonight'],
-    ['Worth it a year from now', 'Levels, badges and all-time records never reset. Tool builders get their own board, ranked by how often people recreate their work, and every row shows how many points it takes to pass the person above.', 'leaders']
-  ];
-  app.innerHTML = `<div class="wrap"><section class="cat-hd"><span class="pill m">About this design</span><h1>Six decisions, and <em>why</em></h1><p class="mute" style="max-width:600px">A concept for AutoHDR’s tool pages and live feed, built on the designer kit’s real tools, shoots and results. Uploads and processing are simulated, and people, scores and dates are the kit’s samples.</p></section>
-  <div class="how" style="max-width:1100px">${items.map(([h, d, l], i) => `<a class="card" href="#${l}" style="display:grid;gap:8px"><span class="pill m" style="justify-self:start">${i + 1}</span><h3 style="justify-content:flex-start">${h}</h3><p>${d}</p><span class="mint" style="font-size:13px">See it →</span></a>`).join('')}</div></div>`;
-}
-
-/* ---------- binary → image (brand motion) ---------- */
-function glyphField(cv, targets, opts = {}) {
-  const ctx = cv.getContext('2d'); let W, H, dpr = Math.min(2, devicePixelRatio || 1);
-  const size = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  size();
-  return { ctx, get W() { return W; }, get H() { return H; }, size };
-}
-function bitsHouse(cv) {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const g = glyphField(cv); const ctx = g.ctx;
-  const off = document.createElement('canvas'); const ow = 160, oh = 90; off.width = ow; off.height = oh; const o = off.getContext('2d');
-  o.fillStyle = '#fff'; o.beginPath(); o.moveTo(40, 46); o.lineTo(80, 14); o.lineTo(120, 46); o.lineTo(114, 46); o.lineTo(114, 84); o.lineTo(46, 84); o.lineTo(46, 46); o.closePath(); o.fill();
-  o.fillRect(98, 18, 9, 18); o.globalCompositeOperation = 'destination-out'; o.fillRect(56, 54, 14, 12); o.fillRect(90, 54, 14, 12); o.fillRect(74, 62, 12, 22); o.globalCompositeOperation = 'source-over'; o.fillRect(10, 84, 140, 2);
-  const dt = o.getImageData(0, 0, ow, oh).data; const pts = [];
-  for (let y = 0; y < oh; y += 2) for (let x = 0; x < ow; x += 2) if (dt[(y * ow + x) * 4 + 3] > 128) pts.push([x / ow, y / oh]);
-  const n = Math.min(pts.length, innerWidth < 700 ? 900 : 1700);
-  const P = []; for (let i = 0; i < n; i++) { const t = pts[Math.floor(i * pts.length / n)]; P.push({ tx: t[0], ty: t[1], x: Math.random(), y: Math.random() * 1.2 - .1, d: Math.random() * 1.2, c: Math.random() < .5 ? '0' : '1' }); }
-  let t0 = null, raf;
-  const draw = ts => {
-    t0 ??= ts; const k = reduce ? 1 : Math.min(1, (ts - t0) / 3200);
-    const W = g.W, H = g.H, sc = Math.min(W * .62, H * 160 / 90 * .98), ox = (W - sc) / 2, oy = (H - sc * 90 / 160) / 2;
-    ctx.clearRect(0, 0, W, H); ctx.font = `${Math.max(7, sc / 86)}px ui-monospace,Menlo,monospace`;
-    for (const p of P) {
-      const e = Math.max(0, Math.min(1, (k * 1.6 - p.d * .5))); const ee = 1 - Math.pow(1 - e, 3);
-      const x = (p.x * W) * (1 - ee) + (ox + p.tx * sc) * ee, y = (p.y * H) * (1 - ee) + (oy + p.ty * sc * 90 / 160) * ee;
-      if (Math.random() < .004) p.c = p.c === '0' ? '1' : '0';
-      ctx.fillStyle = ee > .98 ? `rgba(150,239,254,${.55 + .45 * Math.sin(ts / 600 + p.tx * 12)})` : `rgba(48,212,241,${.25 + .6 * ee})`;
-      ctx.fillText(p.c, x, y);
-    }
-    raf = requestAnimationFrame(draw);
-  };
-  raf = requestAnimationFrame(draw);
-  const ro = new ResizeObserver(() => g.size()); ro.observe(cv);
-  cleaners.push(() => { cancelAnimationFrame(raf); ro.disconnect(); });
-}
-function bitsReveal(cv, src, dur, done) {
-  const g = glyphField(cv), ctx = g.ctx; const img = new Image(); img.src = src;
-  const start = () => {
-    const W = g.W, H = g.H; const cols = innerWidth < 700 ? 54 : 84, cell = W / cols, rows = Math.ceil(H / cell);
-    const off = document.createElement('canvas'); off.width = cols; off.height = rows; const o = off.getContext('2d');
-    const r = Math.max(cols / img.width, rows / img.height); o.drawImage(img, (cols - img.width * r) / 2, (rows - img.height * r) / 2, img.width * r, img.height * r);
-    const px = o.getImageData(0, 0, cols, rows).data; const P = [];
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const i = (y * cols + x) * 4; P.push({ x: Math.random() * W, y: Math.random() * H, tx: x * cell, ty: y * cell + cell, c: `rgb(${px[i]},${px[i + 1]},${px[i + 2]})`, b: Math.random() < .5 ? '0' : '1', d: Math.random() * .4 + (y / rows) * .3 }); }
-    let t0 = null;
-    const f = ts => {
-      t0 ??= ts; const k = (ts - t0) / dur;
-      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.font = `bold ${cell * 1.05}px ui-monospace,Menlo,monospace`;
-      const e = Math.max(0, Math.min(1, (k - .55) / .4));
-      for (const p of P) { const q = Math.max(0, Math.min(1, (k * 1.5 - p.d))); const ee = 1 - Math.pow(1 - q, 3); const x = p.x + (p.tx - p.x) * ee, y = p.y + (p.ty - p.y) * ee; ctx.fillStyle = ee < .9 ? '#30d4f1' : p.c; ctx.fillText(Math.random() < .03 ? (p.b = p.b === '0' ? '1' : '0') : p.b, x, y); }
-      if (e > 0) { ctx.globalAlpha = e; ctx.drawImage(img, (W - img.width * Math.max(W / img.width, H / img.height)) / 2, (H - img.height * Math.max(W / img.width, H / img.height)) / 2, img.width * Math.max(W / img.width, H / img.height), img.height * Math.max(W / img.width, H / img.height)); ctx.globalAlpha = 1; }
-      if (k < 1) requestAnimationFrame(f); else done();
-    };
-    requestAnimationFrame(f);
-  };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setTimeout(done, 400); return; }
-  img.complete && img.naturalWidth ? start() : (img.onload = start, img.onerror = done);
-}
+/* ---------- sky ---------- */
 function sky() {
   const cv = $('#sky'), ctx = cv.getContext('2d'); let W, H; const st = [];
   const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
   size(); addEventListener('resize', size);
-  for (let i = 0; i < 70; i++) st.push({ x: Math.random(), y: Math.random(), s: Math.random() * 1.6 + .4, v: Math.random() * .00012 + .00003, a: Math.random() });
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { st.forEach(p => { ctx.fillStyle = `rgba(48,212,241,${.2 + p.a * .5})`; ctx.fillRect(p.x * W, p.y * H, p.s, p.s); }); return; }
-  const f = ts => { ctx.clearRect(0, 0, W, H); for (const p of st) { p.y -= p.v; if (p.y < 0) p.y = 1; ctx.fillStyle = `rgba(48,212,241,${.15 + .55 * Math.abs(Math.sin(ts / 2000 + p.a * 6))})`; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.s, 0, 7); ctx.fill(); } requestAnimationFrame(f); };
+  for (let i = 0; i < 60; i++) st.push({ x: Math.random(), y: Math.random(), s: Math.random() * 1.4 + .3, v: Math.random() * .0001 + .00002, a: Math.random() });
+  if (RM) { st.forEach(p => { ctx.fillStyle = `rgba(48,212,241,${.2 + p.a * .4})`; ctx.fillRect(p.x * W, p.y * H, p.s, p.s); }); return; }
+  const f = ts => { ctx.clearRect(0, 0, W, H); for (const p of st) { p.y -= p.v; if (p.y < 0) p.y = 1; ctx.fillStyle = `rgba(48,212,241,${.12 + .45 * Math.abs(Math.sin(ts / 2200 + p.a * 6))})`; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.s, 0, 7); ctx.fill(); } requestAnimationFrame(f); };
   requestAnimationFrame(f);
 }
 
-/* ---------- start ---------- */
-const today = NOW.toISOString().slice(0, 10); if (S.last !== today) { S.last = today; save(); }
 shell(); render();
-}
+})();
