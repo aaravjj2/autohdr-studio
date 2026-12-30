@@ -40,6 +40,7 @@ const ICON = {
 };
 
 /* ---------- data ---------- */
+D.tools.forEach(t => t.inputs.forEach(x => { if (t.type === 'photo-presets') x.n = x.n.replace(/finished/i, 'edited'); }));
 const TOOL = Object.fromEntries(D.tools.map(t => [t.id, t]));
 const A = D.assets;
 const SHOOT = Object.fromEntries(D.shoots.map(s => [s.id, s]));

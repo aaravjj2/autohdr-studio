@@ -578,3 +578,12 @@ body.recmode .thead .lede,body.recmode .io{display:none}
 .tabs2 a.dim2{opacity:.45}
 #tres{min-height:50vh}
 @media (max-width:900px){.thero{padding:22px 0 12px}.thero p{font-size:15px}.tabs2{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;margin:4px -16px 6px;padding:0 16px}.tabs2 a{flex:none;font-size:13px;padding:8px 13px}}
+
+.slot{min-width:0}
+.slot .lb{overflow-wrap:break-word;hyphens:auto}
+.slots.n1 .lb{display:none}
+#pst{flex:1.4}
+@media (max-width:900px){
+  .slot .lb{font-size:10.5px;letter-spacing:-.01em}
+  .cta #dl,.cta #shr{padding:0 12px}
+}
