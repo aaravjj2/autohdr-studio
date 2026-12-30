@@ -424,7 +424,7 @@ body.recmode .crumbs,body.recmode .made,body.recmode footer,body.recmode .tinfo 
   .podium{grid-template-columns:1fr;gap:10px}
   .pod.p1{grid-template-columns:1fr}
   .pod.p1 .in{padding:14px 16px}
-  .pod.p1 .rk{margin-top:-34px}
+  .pod.p1 .rk{margin-top:0}
   .pod:not(.p1){grid-template-columns:96px 1fr}
   .pod .in{padding:10px 6px 12px}
   .pod b{font-size:13px}
