@@ -539,8 +539,8 @@ body.recmode .crumbs,body.recmode .made,body.recmode footer,body.recmode .tinfo 
 .slot .pr{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--mint);box-shadow:0 0 8px var(--mint);z-index:3}
 .slot.on .th{border-color:var(--mint);box-shadow:0 0 0 1px rgba(48,212,241,.35),0 0 20px -4px rgba(48,212,241,.8)}
 .slot.sel .th{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,210,122,.5)}
-.slot .lb{font-size:12px;line-height:1.25;color:var(--mute);transition:color .2s}
-.slot.on .lb{color:#fff}
+.slot .slab{font-size:12px;line-height:1.25;color:var(--mute);transition:color .2s}
+.slot.on .slab{color:#fff}
 .sline{font-size:13px;color:var(--mute);line-height:1.45;min-height:2.9em;margin-top:10px}
 .sline b{color:#fff;font-weight:600}
 .contact{grid-template-columns:repeat(6,1fr);gap:6px}
@@ -563,7 +563,7 @@ body.recmode .thead .lede,body.recmode .io{display:none}
   .tbody .io{order:3}
   .shots h2{font-size:14px;margin-bottom:8px}
   .slots{gap:6px}
-  .slot .lb{font-size:11px}
+  .slot .slab{font-size:11px}
   .sline{font-size:12.5px;margin-top:8px}
   .contact{grid-template-columns:repeat(6,1fr);gap:4px}
   .cta .btn.lg{min-height:48px;font-size:15px;padding:0 14px}
@@ -580,10 +580,12 @@ body.recmode .thead .lede,body.recmode .io{display:none}
 @media (max-width:900px){.thero{padding:22px 0 12px}.thero p{font-size:15px}.tabs2{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;margin:4px -16px 6px;padding:0 16px}.tabs2 a{flex:none;font-size:13px;padding:8px 13px}}
 
 .slot{min-width:0}
-.slot .lb{overflow-wrap:break-word;hyphens:auto}
-.slots.n1 .lb{display:none}
+.slot .slab{overflow-wrap:break-word;hyphens:auto}
+.slots.n1 .slab{display:none}
 #pst{flex:1.4}
 @media (max-width:900px){
-  .slot .lb{font-size:10.5px;letter-spacing:-.01em}
+  .slot .slab{font-size:10.5px;letter-spacing:-.01em}
   .cta #dl,.cta #shr{padding:0 12px}
 }
+.slot .slab{display:block}
+.slot .no{width:auto}

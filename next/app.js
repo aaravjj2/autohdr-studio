@@ -406,7 +406,7 @@ function stageHTML(t, c) {
 }
 function slotHTML(t, c, x, k) {
   const src = c.i[k]?.src;
-  return `<button class="slot" data-k="${k}" aria-label="Photo ${k + 1}: ${esc(x.n)}. ${esc(x.d)}"><span class="th"><img class="ex" src="${M(src)}" alt="" loading="eager"><span class="yours"></span><span class="no">${k + 1}</span><span class="ok">${ICON.check}</span><i class="pr"></i></span><span class="lb">${esc(x.n)}</span></button>`;
+  return `<button class="slot" data-k="${k}" aria-label="Photo ${k + 1}: ${esc(x.n)}. ${esc(x.d)}"><span class="th"><img class="ex" src="${M(src)}" alt="" loading="eager"><span class="yours"></span><span class="no">${k + 1}</span><span class="ok">${ICON.check}</span><i class="pr"></i></span><span class="slab">${esc(x.n)}</span></button>`;
 }
 function templateHTML(t, c) {
   return `<div class="contact" id="contact">${c.i.slice(0, 12).map((x, k) => `<div class="ct"><img class="ex" src="${M(x.src)}" alt="" loading="lazy"><span class="yours"></span></div>`).join('')}</div>`;
