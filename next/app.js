@@ -71,7 +71,7 @@ function toolStats(id) { const ps = allPosts().filter(p => toolOf(p) === id); co
 /* The darkroom: posts from the last 24 hours develop as members rate them. 10 ratings and they're in the live feed. */
 const NEED = 10;
 const isFresh = p => p.mine ? !p.devd : age(p) < 1;
-const devCount = p => p.mine ? (p.dc || 0) : Math.min(NEED, 4 + (hue(p.id) % 6) + (S.rates[p.id] ? 1 : 0));
+const devCount = p => p.mine ? (p.dc || 0) : Math.min(NEED, [2, 3, 4, 5, 6, 9][hue(p.id) % 6] + (S.rates[p.id] ? 1 : 0));
 const developing = p => isFresh(p) && devCount(p) < NEED;
 
 /* ---------- media helpers ---------- */
