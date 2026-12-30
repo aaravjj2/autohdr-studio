@@ -108,15 +108,15 @@ function shell() {
   document.body.insertAdjacentHTML('afterbegin', `<canvas id="sky" aria-hidden="true"></canvas><div class="glow" aria-hidden="true"></div><div class="facebox">Your face here</div>
   <header class="hd"><a class="brand" href="#feed" aria-label="AutoHDR live feed"><img src="${ROOT}brand/logo.png" alt="">AutoHDR</a>
   <nav class="nav" aria-label="Main"><a href="#feed" data-r="feed">Live</a><a href="#tools" data-r="tools">Tools</a><a href="#leaders" data-r="leaders">Leaderboard</a></nav>
-  <div class="hd-r"><button class="ring" id="ring" aria-label="Your darkroom goal and level">${ringSVG()}<span><b id="rn">${S.today}/${GOAL}</b> developed today</span></button><a class="btn mint sm" href="#tools">${ICON.upload}Start editing</a></div></header>
+  <div class="hd-r"><button class="ring" id="ring" aria-label="Your darkroom goal and level">${ringSVG()}<span><b id="rn">${Math.min(S.today, GOAL)}/${GOAL}</b> developed today</span></button><a class="btn mint sm" href="#tools">${ICON.upload}Start editing</a></div></header>
   <nav class="tabs" aria-label="Tabs"><a href="#feed" data-r="feed">${ICON.feed}Live</a><a href="#tools" data-r="tools">${ICON.tools}Tools</a><a class="plus" href="#tools" aria-label="Start editing"><span>${ICON.plus}</span></a><a href="#leaders" data-r="leaders">${ICON.trophy}Top</a><a href="#me" data-r="me" id="metab">${ICON.user}You</a></nav>`);
   $('#ring').onclick = meSheet; $('#metab').onclick = e => { e.preventDefault(); meSheet(); };
   sky();
 }
-function updRing() { const r = $('#ring'); if (r) { r.querySelector('svg').outerHTML = ringSVG(); $('#rn').textContent = `${S.today}/${GOAL}`; } }
+function updRing() { const r = $('#ring'); if (r) { r.querySelector('svg').outerHTML = ringSVG(); $('#rn').textContent = `${Math.min(S.today, GOAL)}/${GOAL}`; } }
 function setNav(r) { $$('[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === r)); }
 function toast(t) { $('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
-function xp(n, el) { S.xp += n; save(); if (!el) return; const r = el.getBoundingClientRect(); const d = document.createElement('div'); d.className = 'xp'; d.textContent = '+' + n + ' XP'; d.style.left = r.left + r.width / 2 - 22 + 'px'; d.style.top = r.top - 8 + 'px'; document.body.append(d); setTimeout(() => d.remove(), 1200); }
+function xp(n, el) { S.xp += n; save(); if (!el) return; const r = el.getBoundingClientRect(); const d = document.createElement('div'); d.className = 'xp'; d.textContent = '+' + n + ' XP'; d.style.left = r.right + 6 + 'px'; d.style.top = r.top + r.height / 2 - 10 + 'px'; document.body.append(d); setTimeout(() => d.remove(), 1200); }
 
 /* ---------- router ---------- */
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
@@ -278,7 +278,7 @@ function darkroom(startId) {
     if (!q.length || i >= q.length) return end();
     const p = q[i], a = postAssets(p)[0], n = devCount(p), t = TOOL[toolOf(p)];
     el.innerHTML = `<div class="dr-h"><div class="pg">${q.map((_, k) => `<i class="${k < i ? 'on' : ''}"></i>`).join('')}</div><button class="ib" id="drx" aria-label="Close">${ICON.x}</button></div>
-    <div class="dr-b"><div class="dr-card"><div style="position:relative" id="drp">${dv(a, { p: 0, lazy: false, dev: true, alt: a.o.alt })}<span class="pill pct">${n * 10}% developed</span><div class="live-badge" aria-hidden="true">It’s live</div></div>
+    <div class="dr-b"><div class="dr-card"><div style="position:relative" id="drp">${dv(a, { p: 0, lazy: false, dev: true, alt: a.o.alt })}<span class="pill pct">${n * 10}% developed</span><div class="live-badge" aria-hidden="true"></div></div>
     <div><div class="dr-who">${av(p.au)}<div class="t"><b>${esc(p.au)}</b> ${lvl(p.au)}<div class="dim" style="font-size:13px">${t ? esc(t.name) + ' · ' : ''}${ago(p.at)}${firstPost[p.au] === p.id ? ' · first post' : ''}</div></div></div>
     <div class="dr-meter"><span>Developing</span><span class="bar2"><i id="dm" style="width:${n / NEED * 100}%"></i></span><b id="pct">${n}/${NEED}</b></div><div class="rate" role="group" aria-label="Rate this edit">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><div class="burst" id="burst" aria-live="polite"></div></div></div></div>
     <div class="dr-f">Each rating moves it ${Math.round(100 / NEED)}% closer to the live feed.${matchMedia('(hover:hover)').matches ? ' Keys 1 to 5 work too.' : ''}</div>`;
@@ -427,7 +427,7 @@ function wireStage(t, c, res) {
   const tl = res.o.tl, slots = $$('.slot');
   let last = -1, stop = false;
   const tick = () => {
-    if (stop) return;
+    if (stop || !v.isConnected) return;
     const tt = v.currentTime; const s = tl.find(x => x[1] <= tt && tt < x[2]) || tl[tl.length - 1]; const k = s ? s[0] : 0;
     slots.forEach((b, j) => { const seg = tl[j]; $('.pr', b).style.width = (j === k && seg ? Math.max(0, Math.min(1, (tt - seg[1]) / (seg[2] - seg[1]))) * 100 : 0) + '%'; });
     if (k !== last) { last = k; slots.forEach((b, j) => b.classList.toggle('on', j === k)); if (!$('.slot:hover')) setLine(t, k); }
@@ -458,6 +458,7 @@ function wireUpload(t, c, N) {
     const cells = isT ? $$('#contact .ct') : $$('.slot');
     cells.forEach((b, k) => { const has = !!up[k], y = $('.yours', b); if (has && y.dataset.src !== up[k]) { y.dataset.src = up[k]; y.innerHTML = yoursHTML(up[k]); const d = $('.dv', y); if (d) develop(d, 100, RM ? 10 : 900); } if (!has) { y.dataset.src = ''; y.innerHTML = ''; } b.classList.toggle('full', has); b.classList.toggle('sel', sel === k); });
     $('#cta').innerHTML = ctaHTML(t, N, state()); wire();
+    const h = $('.shots h2'); if (h) h.textContent = up.some(Boolean) ? (isT ? `Your ${up.length} photos` : N > 1 ? `Your ${N} photos, in order` : 'Your photo') : (isT ? 'Upload 8 to 25 photos like these' : N > 1 ? `Upload these ${N}, in this order` : 'Upload a photo like this');
   };
   const fill = (srcs, animate) => {
     if (isT) up = srcs.slice(0, 25); else srcs.slice(0, N).forEach(s => { const j = up.indexOf(null); if (j >= 0) up[j] = s; });
@@ -598,7 +599,7 @@ function meSheet() {
   const badges = [['First post', posted > 0], ['First develop', rated > 0], ['Darkroom 5', S.today >= GOAL], [`${S.streak}-day streak`, S.streak >= 3], ['Recreated 10×', false], ['Weekly top 10', false]];
   sheet(`<div class="who-row">${av('You', 'lg')}<div class="t"><b>You ${lvl('You')}</b><span>${S.xp} XP · ${nxt - S.xp} to level ${L + 1}. Ratings earn 5, developing a post 15, posting 25.</span></div></div>
   <div class="prog"><i style="width:${pct}%"></i></div>
-  <div class="io"><div><small>Developed today</small><b>${S.today} of ${GOAL}</b></div><div><small>Streak</small><b>${S.streak} days</b></div></div>
+  <div class="io"><div><small>Developed today</small><b>${Math.min(S.today, GOAL)} of ${GOAL}</b></div><div><small>Streak</small><b>${S.streak} days</b></div></div>
   <div class="badges">${badges.map(([n, g]) => `<div class="${g ? 'got' : ''}"><span class="e">${g ? '◆' : '◇'}</span>${esc(n)}</div>`).join('')}</div>
   <div style="display:flex;gap:8px">${S.mine.length ? `<a class="btn" style="flex:1" href="#u-You">Your profile</a>` : ''}<a class="btn mint" style="flex:1" href="#darkroom">${ICON.star}Rate new posts</a></div>`);
 }
@@ -608,13 +609,14 @@ function storyPage() {
   const TRAILER = innerWidth < 900 ? 'trailer-phone.mp4' : 'trailer-laptop.mp4';
   const five = TOOL['five-shot-sunlit-architecture-montage'], c5 = A[five.creator];
   app.innerHTML = `<article class="wrap story">
-  <span class="tag">Case study · AutoHDR tool pages and live feed</span><h1 style="margin-top:12px">Every photo develops from its blueprint</h1>
-  <p class="lede">AutoHDR’s hero turns bits into a house. I turned that into the system for the whole product: every photo starts as a line drawing and develops into the real image. The same drawing tells you what to upload, and it’s how new work gets seen.</p>
+  <span class="tag">Case study · AutoHDR tool pages and live feed</span><h1 style="margin-top:12px">Real photos to show what to upload. Line drawings for the moment it develops.</h1>
+  <p class="lede">Two ideas carry this design. On tool pages, you see the creator’s real photos, numbered, lighting up as each one plays in the result. Across the product, AutoHDR’s bits-to-house hero becomes one motion: a photo starts as a line drawing and develops into the real image. It opens the feed, it shows your result being made, and it’s how new work gets seen.</p>
   <div class="fig"><video controls playsinline preload="metadata" poster="${M(BP('media/c03.jpg'))}" src="${TRAILER}" style="width:100%;display:block;background:#000;${innerWidth < 900 ? 'max-height:78dvh' : ''}"></video></div><p class="cap2">One minute, recorded in Chrome on the working site: tool page, upload, result, darkroom, feed and leaderboard.</p>
-  <div class="fig">${dv(c5, { src: c5.i[1].src, dev: true, alt: 'A shot list drawing developing into the photo' }).replace('<div class="dv ', '<div data-in="story1" class="dv ')}</div><p class="cap2">The first window view from Five Shot Sunlit Architecture Montage, developing from its drawing.</p>
+  <div class="fig shots5">${c5.i.map((x, k) => `<figure><img src="${M(x.src)}" alt="${esc(five.inputs[k].n)}" loading="lazy"><figcaption><b>${k + 1}</b> ${esc(five.inputs[k].n)}</figcaption></figure>`).join('')}</div><p class="cap2">The five photos Five Shot Sunlit Architecture Montage needs, as the tool page shows them.</p>
   <h2>1. The brief’s hard question</h2>
   <p>A photographer sees Five Shot Sunlit Architecture Montage in an ad. Which five photos do they need, can they tell the two window shots apart, and where does each land in the video?</p>
-  <p><strong>Answer: a shot list of drawings.</strong> Each slot shows the creator’s own input as a line drawing, so you match framing, not words. The video plays beside it and the active slot lights up as its shot plays. Shots 2 and 3 share one description, so the page says so and tells you which plays first. Tap a slot and the video jumps to that shot. Drop all five at once and they fill in order. Tap two to swap.</p>
+  <p><strong>Answer: the creator’s own five photos, in order, in sync with the video.</strong> Each slot shows a real example with a two-to-four-word name. As the clip plays, the matching slot lights up and fills a small progress bar, so you see shot 2 hand off to shot 3. Hover or tap a slot to read what it needs and jump the video there. On a phone, the video, all five slots and the upload button fit on one screen.</p>
+  <p>Drop your photos in any order and tap two to swap them. Try the samples and each one develops from its line drawing into its slot. Then the result develops on the stage, ending on Post, Save and Share.</p>
   <h2>2. Getting noticed on day one</h2>
   <p>Big feeds reward people who already have followers. So every new post starts in <strong>the darkroom</strong>, a strip at the top of the live feed that every member sees first. Posts show as drawings. Each rating develops them 10%. At ten ratings they go live. First posts always go to the front.</p>
   <div class="loop"><div><b>Post</b>from any tool</div><div><b>Darkroom</b>starts as lines</div><div><b>Rated</b>by 10 members</div><div><b>Live</b>in the main feed</div><div><b>Recreated</b>friends post theirs</div></div>
@@ -628,7 +630,7 @@ function storyPage() {
   <h2>5. What I left out on purpose</h2>
   <p>Comments, DMs, stories and follower counts. They add noise and reward the already-famous. Ratings, recreations and the darkroom do the social work with less text and fewer buttons.</p>
   <h2>6. What I’d test first</h2>
-  <ul><li>Share of first-time visitors who upload from an ad link, with and without the drawings.</li><li>Darkroom completion: how many members rate five a day, and for how many days in a row.</li><li>Time for a first post to go live. The goal is under one hour.</li></ul>
+  <ul><li>Share of first-time visitors who upload from an ad link, with and without the synced example photos.</li><li>Darkroom completion: how many members rate five a day, and for how many days in a row.</li><li>Time for a first post to go live. The goal is under one hour.</li></ul>
   <p class="dim" style="margin-top:40px;font-size:13px">People, dates, scores and recreation counts are sample data from the AutoHDR design kit. Photos and videos are real example results. Uploads and processing are simulated.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><a class="btn mint" href="#tool-five-shot-sunlit-architecture-montage">Open the Five Shot tool page</a><a class="btn" href="#feed">Open the live feed</a></div></article>`;
   watchDevelop(app);
