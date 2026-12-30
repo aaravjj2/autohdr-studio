@@ -460,3 +460,4 @@ body.recmode .crumbs,body.recmode .made,body.recmode footer,body.recmode .tinfo 
   .tray-h .btn{width:100%}
   .tline{height:52px}
 }
+@media (max-width:900px){.trow{grid-template-columns:1fr 1fr;gap:12px}.tc .media{aspect-ratio:3/4}.tc .bpk img{width:26px;height:20px}}
