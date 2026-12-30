@@ -101,7 +101,7 @@ function render() {
   scrollTo(0, 0);
 }
 let cleaners = [];
-function cleanup() { cleaners.forEach(f => { try { f(); } catch (e) { } }); cleaners = []; $$('video').forEach(v => v.pause()); }
+function cleanup() { cleaners.forEach(f => { try { f(); } catch (e) { } }); cleaners = []; $$('video').forEach(v => v.pause()); $$('.scrim').forEach(x => x.remove()); }
 
 /* ---------- video autoplay + timeline sync ---------- */
 const io = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting && e.intersectionRatio > .55) { v.play().catch(() => { }); } else v.pause(); }), { threshold: [0, .55, .9] });
