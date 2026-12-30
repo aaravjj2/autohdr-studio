@@ -293,9 +293,9 @@ circle.fg{stroke:var(--mint);stroke-linecap:round;filter:drop-shadow(0 0 4px rgb
 .pod:not(.p1) .dv{aspect-ratio:auto;width:100%;height:100%;min-height:128px}
 .pod:not(.p1) .in{min-width:0}
 .pod .in .rk+.av{display:none}
-.pod.p1 .in{grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
-.pod.p1 .in>:not(.rk){grid-column:1/-1}
-.pod.p1 .in>b{grid-column:2;grid-row:1}
+.pod.p1 .in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.pod.p1 .in>.pts,.pod.p1 .in>small{flex-basis:100%}
+.pod.p1 .rk{flex:none}
 .pod:not(.p1) .in{justify-items:start;padding:12px 14px}
 .pod:not(.p1) .rk{margin-top:0}
 .pod{border-radius:20px;overflow:hidden;border:1px solid var(--line2);background:rgba(10,14,15,.8);text-align:center}
