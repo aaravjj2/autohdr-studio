@@ -556,10 +556,12 @@ function meSheet() {
 
 /* ================= CASE STUDY ================= */
 function storyPage() {
+  const TRAILER = innerWidth < 900 ? 'trailer-phone.mp4' : 'trailer-laptop.mp4';
   const five = TOOL['five-shot-sunlit-architecture-montage'], c5 = A[five.creator];
   app.innerHTML = `<article class="wrap story">
   <span class="tag">Case study · AutoHDR tool pages and live feed</span><h1 style="margin-top:12px">Every photo develops from its blueprint</h1>
   <p class="lede">AutoHDR’s hero turns bits into a house. I turned that into the system for the whole product: every photo starts as a line drawing and develops into the real image. The same drawing tells you what to upload, and it’s how new work gets seen.</p>
+  <div class="fig"><video controls playsinline preload="metadata" poster="${M('media/c03.jpg')}" src="${TRAILER}" style="width:100%;display:block;background:#000;${innerWidth < 900 ? 'max-height:78dvh' : ''}"></video></div><p class="cap2">One minute, recorded in Chrome on the working site: tool page, upload, result, darkroom, feed and leaderboard.</p>
   <div class="fig">${dv(c5, { src: c5.i[1].src, alt: 'A shot list drawing developing into the photo' }).replace('<div class="dv ', '<div data-in="story1" class="dv ')}</div><p class="cap2">The first window view from Five Shot Sunlit Architecture Montage, developing from its drawing.</p>
   <h2>1. The brief’s hard question</h2>
   <p>A photographer sees Five Shot Sunlit Architecture Montage in an ad. Which five photos do they need, can they tell the two window shots apart, and where does each land in the video?</p>
