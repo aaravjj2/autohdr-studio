@@ -5,7 +5,7 @@ const ROOT = document.documentElement.dataset.root || '';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const M = s => s ? (/^(blob:|data:|https?:)/.test(s) ? s : ROOT + s) : '';
-const BP = s => s && !/^(blob:|data:)/.test(s) ? ROOT + 'bp/' + s.split('/').pop() : s;
+const BP = s => s && !/^(blob:|data:)/.test(s) ? 'bp/' + s.split('/').pop() : s;
 const NOW = new Date(new Date(D.now).getTime() + 3600e3);
 const DAY = 864e5;
 const TYPES = { 'photo-models': 'Photo model', 'photo-presets': 'Photo preset', 'video-presets': 'Video preset', 'video-templates': 'Video template' };
