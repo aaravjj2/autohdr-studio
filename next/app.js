@@ -129,6 +129,7 @@ function render() {
   else if (h === 'tools' || h.startsWith('tools-')) { r = 'tools'; toolsPage(h.slice(6)); }
   else if (h === 'leaders') { r = 'leaders'; leadersPage(); }
   else if (h === 'story') { r = 'story'; storyPage(); }
+  else if (h.startsWith('u-')) { r = 'leaders'; profilePage(h.slice(2)); }
   else if (h === 'darkroom') { feedPage(); darkroom(); }
   else { if (F.tool) F.tool = null; feedPage(); }
   setNav(r); scrollTo(0, 0);
@@ -175,6 +176,7 @@ function feedPage() {
   $$('.active [data-x]').forEach(b => b.onclick = () => { const k = b.dataset.x; F[k] = F0[k]; if (k === 'tool' && location.hash.startsWith('#examples-')) { history.replaceState(null, '', '#feed'); } feedPage(); });
   $('#dr-go')?.addEventListener('click', () => darkroom());
   $$('.dc[data-id]').forEach(b => b.onclick = () => darkroom(b.dataset.id));
+  if (!RM && !seen.has('tray')) { seen.add('tray'); $$('.dc .dv').forEach((d, j) => { const to = d.style.getPropertyValue('--p'); d.style.setProperty('--p', '0%'); setTimeout(() => develop(d, parseFloat(to), 1400), 350 + j * 140); }); }
   watchDevelop(app);
   fillGrid(true);
 }
@@ -222,7 +224,7 @@ function mediaHTML(p, { big } = {}) {
 }
 function cardHTML(p) {
   const t = TOOL[toolOf(p)] || TOOL[postAssets(p)[0]?.t];
-  return `<article class="card">${mediaHTML(p)}<div class="meta"><a class="who" href="#post-${p.id}">${av(p.au)}<span style="min-width:0"><b>${esc(p.au)}</b> ${lvl(p.au)}${t ? `<span class="tool">${esc(t.name)} · ${ago(p.at)}</span>` : `<span class="tool">${esc(SHOOT[p.s]?.name || '')} · ${ago(p.at)}</span>`}</span></a>
+  return `<article class="card">${mediaHTML(p)}<div class="meta"><a class="who" href="#u-${encodeURIComponent(p.au)}">${av(p.au)}<span style="min-width:0"><b>${esc(p.au)}</b> ${lvl(p.au)}${t ? `<span class="tool">${esc(t.name)} · ${ago(p.at)}</span>` : `<span class="tool">${esc(SHOOT[p.s]?.name || '')} · ${ago(p.at)}</span>`}</span></a>
   <button class="lk ${S.likes[p.id] ? 'on' : ''}" data-like="${p.id}" aria-pressed="${!!S.likes[p.id]}" aria-label="Like">${ICON.heart}<span>${likes(p)}</span></button></div></article>`;
 }
 function weekHTML() {
@@ -307,7 +309,7 @@ function postPage(id) {
   app.innerHTML = `<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><a href="#feed">Live</a><span>/</span><span>${esc(p.au)}</span></nav>
   <div class="pp"><div><div id="pm">${mediaHTML(p, { big: true })}</div>${p.ty === 'shoot' ? `<div class="shotrail" role="tablist" aria-label="Shots in this shoot">${as.map((x, k) => `<button role="tab" class="${k ? '' : 'on'}" data-k="${k}" aria-label="Shot ${k + 1}"><img src="${M(thumb(x))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>
   <aside class="side">
-    <div class="box who-row">${av(p.au, 'lg')}<div class="t"><b>${esc(p.au)} ${lvl(p.au)}</b><span>${p.ty === 'shoot' ? 'Shared a whole shoot' : 'Shared an edit'} · ${ago(p.at)}${SHOOT[p.s] ? ' · ' + esc(SHOOT[p.s].name) : ''}</span></div>${p.mine ? '' : `<button class="btn sm" id="fol">${S.fol[p.au] ? 'Following' : 'Follow'}</button>`}</div>
+    <div class="box who-row"><a href="#u-${encodeURIComponent(p.au)}">${av(p.au, 'lg')}</a><div class="t"><a href="#u-${encodeURIComponent(p.au)}"><b>${esc(p.au)} ${lvl(p.au)}</b></a><span>${p.ty === 'shoot' ? 'Shared a whole shoot' : 'Shared an edit'} · ${ago(p.at)}${SHOOT[p.s] ? ' · ' + esc(SHOOT[p.s].name) : ''}</span></div>${p.mine ? '' : `<button class="btn sm" id="fol">${S.fol[p.au] ? 'Following' : 'Follow'}</button>`}</div>
     ${t ? `<div class="box"><div class="made-with">${dv(A[t.creator] || a, { edge: false })}<div><small>${TYPES[t.type]} by ${esc(t.by)}</small><b>${esc(t.name)}</b></div></div>
       <a class="btn mint lg" style="width:100%" href="#tool-${t.id}" data-remix="${p.id}">${ICON.remix}Recreate with your photos</a>
       <p class="dim" style="font-size:13px;margin-top:10px;text-align:center">${t.inputs.length > 1 ? `Needs ${t.inputs.length} photos. The tool page shows which.` : 'One photo is all it takes.'}</p></div>` : ''}
@@ -539,7 +541,25 @@ function leadersPage() {
 }
 function rowHTML(r, n, b) {
   const mv = r.move === 'new' ? '<small class="up">new</small>' : r.move > 0 ? `<small class="up">▲${r.move}</small>` : r.move < 0 ? `<small class="down">▼${-r.move}</small>` : '<small class="dim">–</small>';
-  return `<a class="lr" role="listitem" href="#post-${r.best[0].id}"><span class="rk">${n}${mv}</span><span class="nm">${b ? `<span class="av" style="background:#1a2f33;color:var(--ice)">${ICON.tools}</span>` : av(r.name)}<div><b>${esc(r.name)} ${b ? '' : lvl(r.name)}</b><span>${b ? [...r.tools].slice(0, 2).map(id => TOOL[id]?.name).join(', ') : `${r.n} posts · recreated ${r.recs}×`}</span></div></span><span class="th">${r.best.slice(0, 3).map(p => `<img src="${M(thumb(postAssets(p)[0]))}" alt="" loading="lazy">`).join('')}</span><span class="pts">${r.pts.toLocaleString()}<small>points</small></span></a>`;
+  return `<a class="lr" role="listitem" href="${b ? `#post-${r.best[0].id}` : `#u-${encodeURIComponent(r.name)}`}"><span class="rk">${n}${mv}</span><span class="nm">${b ? `<span class="av" style="background:#1a2f33;color:var(--ice)">${ICON.tools}</span>` : av(r.name)}<div><b>${esc(r.name)} ${b ? '' : lvl(r.name)}</b><span>${b ? [...r.tools].slice(0, 2).map(id => TOOL[id]?.name).join(', ') : `${r.n} posts · recreated ${r.recs}×`}</span></div></span><span class="th">${r.best.slice(0, 3).map(p => `<img src="${M(thumb(postAssets(p)[0]))}" alt="" loading="lazy">`).join('')}</span><span class="pts">${r.pts.toLocaleString()}<small>points</small></span></a>`;
+}
+
+/* ================= PROFILE ================= */
+function profilePage(enc) {
+  const name = decodeURIComponent(enc);
+  const ps = allPosts().filter(p => p.au === name && postAssets(p).length).sort((a, b) => points(b) - points(a));
+  if (!ps.length) { app.innerHTML = `<div class="wrap empty"><h3>No posts from ${esc(name)} yet</h3><a class="btn" style="margin-top:16px" href="#feed">Back to the live feed</a></div>`; return; }
+  const wk = board('photographers', 'week'), all = board('photographers', 'all');
+  const rw = wk.findIndex(r => r.name === name) + 1, ra = all.findIndex(r => r.name === name) + 1;
+  const pts = ps.reduce((x, p) => x + points(p), 0), rc = ps.reduce((x, p) => x + recs(p), 0), avg = ps.reduce((x, p) => x + rating(p), 0) / ps.length;
+  const tools = {}; ps.forEach(p => { const t = toolOf(p); if (t) tools[t] = (tools[t] || 0) + 1; });
+  const fav = Object.entries(tools).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => TOOL[id]).filter(Boolean);
+  const me = name === 'You';
+  app.innerHTML = `<div class="wrap"><div class="prof"><div class="prof-h">${av(name, 'xl')}<div><h1>${esc(name)}</h1><p class="mute">${lvl(name)} · ${ps.length} posts${fav.length ? ` · mostly ${fav.map(t => esc(t.name)).join(', ')}` : ''}</p></div>${me ? '' : `<button class="btn ${S.fol[name] ? '' : 'mint'}" id="fol">${S.fol[name] ? 'Following' : 'Follow'}</button>`}</div>
+  <div class="stats"><div><b>${rw ? '#' + rw : '–'}</b><small>this week</small></div><div><b>${ra ? '#' + ra : '–'}</b><small>all time</small></div><div><b>${avg.toFixed(1)}★</b><small>average rating</small></div><div><b>${rc}×</b><small>recreated</small></div><div><b>${pts.toLocaleString()}</b><small>points</small></div></div></div>
+  <div class="made-h" style="margin-top:34px"><h2>Best work</h2></div><div class="grid" id="pg">${ps.slice(0, 12).map(cardHTML).join('')}</div></div>`;
+  wireCards(app); watchDevelop(app); autoVideos(app);
+  $('#fol')?.addEventListener('click', e => { S.fol[name] = !S.fol[name]; save(); profilePage(enc); });
 }
 
 /* ================= ME ================= */

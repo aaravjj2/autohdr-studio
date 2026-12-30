@@ -461,3 +461,15 @@ body.recmode .crumbs,body.recmode .made,body.recmode footer,body.recmode .tinfo 
   .tline{height:52px}
 }
 @media (max-width:900px){.trow{grid-template-columns:1fr 1fr;gap:12px}.tc .media{aspect-ratio:3/4}.tc .bpk img{width:26px;height:20px}}
+
+.av.xl{width:84px;height:84px;font-size:28px;box-shadow:0 0 0 3px #000,0 0 0 5px rgba(48,212,241,.5),0 0 40px -6px rgba(48,212,241,.8)}
+.prof{padding:40px 0 0}
+.prof-h{display:flex;align-items:center;gap:22px}
+.prof-h>div{flex:1}
+.prof-h h1{font-size:clamp(30px,4.5vw,52px)}
+.prof-h p{margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:26px}
+.stats div{padding:16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+.stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stats small{color:var(--mute);font-size:12px}
+@media (max-width:900px){.stats{grid-template-columns:repeat(3,1fr)}.stats div{padding:12px}.stats b{font-size:19px}.prof-h{flex-wrap:wrap;gap:14px}.prof-h .btn{width:100%}.av.xl{width:64px;height:64px;font-size:22px}}
