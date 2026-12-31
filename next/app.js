@@ -85,7 +85,7 @@ function dv(a, { p = 100, cls = '', src, bp, alt, lazy = true, edge = true, dev 
   return `<div class="dv ${cls}" style="--p:${p}%"><img class="bp" src="${M(b)}" alt="" ${lazy ? 'loading="lazy"' : ''} decoding="async"><img class="ph" src="${M(s)}" alt="${esc(alt ?? a?.o?.alt ?? '')}" ${lazy ? 'loading="lazy"' : ''} decoding="async">${edge ? '<i class="edge"></i>' : ''}</div>`;
 }
 const seen = new Set();
-const devIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; devIO.unobserve(e.target); develop(e.target); }), { rootMargin: '0px 0px -12% 0px' });
+const devIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; devIO.unobserve(e.target); develop(e.target, +(e.target.dataset.to || 100)); }), { rootMargin: '0px 0px -12% 0px' });
 function develop(el, to = 100, dur) {
   const imgs = $$('img', el);
   Promise.all(imgs.map(i => i.decode ? i.decode().catch(() => { }) : 0)).then(() => {
@@ -96,7 +96,7 @@ function develop(el, to = 100, dur) {
 }
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function watchDevelop(root) {
-  $$('.dv[data-in]', root).forEach(el => { const k = el.dataset.in; if (RM || seen.has(k)) { el.style.setProperty('--p', '100%'); return; } seen.add(k); el.style.setProperty('--p', '0%'); devIO.observe(el); });
+  $$('.dv[data-in]', root).forEach(el => { const k = el.dataset.in; if (RM || seen.has(k)) { el.style.setProperty('--p', (el.dataset.to || 100) + '%'); return; } seen.add(k); el.style.setProperty('--p', '0%'); devIO.observe(el); });
 }
 const vIO = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting && e.intersectionRatio > .5) v.play().catch(() => { }); else v.pause(); }), { threshold: [0, .5, .9] });
 function autoVideos(root) { $$('video[data-auto]', root).forEach(v => { vIO.observe(v); v.addEventListener('playing', () => v.classList.add('on'), { once: true }); }); cleaners.push(() => $$('video[data-auto]', root).forEach(v => vIO.unobserve(v))); }
@@ -126,7 +126,7 @@ function render() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'feed';
   cleaners.forEach(f => { try { f(); } catch (e) { } }); cleaners = [];
   $$('video').forEach(v => v.pause()); $$('.scrim,.dr').forEach(x => x.remove());
-  document.body.classList.remove('recmode', 'tool');
+  document.body.classList.remove('recmode', 'tool', 'reelmode');
   let r = 'feed';
   if (h.startsWith('tool-') && TOOL[h.slice(5)]) { r = 'tools'; toolPage(TOOL[h.slice(5)]); }
   else if (h.startsWith('post-')) { r = 'feed'; postPage(h.slice(5)); }
@@ -161,8 +161,9 @@ function feedList() {
 }
 const trayList = () => allPosts().filter(p => isFresh(p) && postAssets(p).length).sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (developing(b) - developing(a)) || devCount(b) - devCount(a));
 let shown = 18;
+const REEL = () => matchMedia('(max-width: 700px)').matches && !F.tool;
 function feedPage() {
-  shown = 18;
+  shown = 18; document.body.classList.toggle('reelmode', REEL());
   const tray = trayList(), dev = tray.filter(developing), t = F.tool && TOOL[F.tool];
   const nToday = allPosts().filter(p => age(p) < 1).length;
   const hp = !t && heroPost(), ha = hp && postAssets(hp)[0], ht = hp && TOOL[toolOf(hp)];
@@ -171,12 +172,12 @@ function feedPage() {
     <h1>Every edit on AutoHDR, live.</h1>
     <a class="btn white lg" href="#tool-${ht?.id}" data-remix="${hp.id}">${ICON.remix}Recreate this look</a></div><span class="cue" aria-hidden="true"></span></section>` : ''}
   <div class="wrap">${t ? `<div class="fhead"><div><span class="tag">${TYPES[t.type]} by ${esc(t.by)}</span><h1 style="margin-top:8px">Made with ${esc(t.name)}</h1><p class="sub">Every post below used this exact ${TYPES[t.type].toLowerCase()}.</p></div><a class="btn mint" href="#tool-${t.id}">${ICON.remix}Use ${esc(t.name)}</a></div>` : ''}
-  ${!t ? trayHTML(tray, dev) : ''}
+  ${!t && !REEL() ? trayHTML(tray, dev) : ''}
   <div class="bar" role="toolbar" aria-label="Feed filters"><div class="seg" role="tablist" aria-label="What to show">${[['all', 'All'], ['photo', 'Photos'], ['video', 'Videos'], ['shoot', 'Shoots']].map(([k, l]) => `<button role="tab" aria-selected="${F.kind === k}" class="${F.kind === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
     <span class="sp"></span><button class="btn sm" id="fb">${ICON.filter}Filter${nFilters() ? ` · ${nFilters()}` : ''}</button>
     <label class="sr" for="sort">Sort</label><select class="sel" id="sort"><option value="hot">Trending</option><option value="new">Newest</option><option value="top">Top rated</option></select></div>
   <div class="active">${activeChips()}</div>
-  <div class="grid" id="grid"></div><div class="more" id="more"></div></div>`;
+  <div class="${REEL() ? 'reel' : 'grid'}" id="grid"></div><div class="more" id="more"></div></div>`;
   $('#sort').value = F.sort;
   $$('.seg [data-k]').forEach(b => b.onclick = () => { F.kind = b.dataset.k; feedPage(); });
   $('#sort').onchange = e => { F.sort = e.target.value; fillGrid(true); };
@@ -212,13 +213,15 @@ function fillGrid(reset) {
   const ps = feedList();
   if (reset) shown = 18;
   if (!ps.length) { g.innerHTML = `<div class="empty" style="column-span:all"><h3>Nothing matches yet</h3><p>Try a longer time range or a lower rating.</p><button class="btn" style="margin-top:16px" id="clr">Clear filters</button></div>`; $('#clr').onclick = () => { F = { ...F0 }; go('feed'); }; $('#more').innerHTML = ''; return; }
-  const items = ps.slice(0, shown).map((p, i) => cardHTML(p, i));
-  if (!F.tool && items.length > 4) items.splice(3, 0, weekHTML());
+  const reel = REEL();
+  const items = ps.slice(0, shown).map((p, i) => reel ? slideHTML(p, i) : cardHTML(p, i));
+  if (!F.tool && items.length > 4) items.splice(reel ? 6 : 3, 0, reel ? `<div class="slide wkslide">${weekHTML()}</div>` : weekHTML());
+  if (reel) { const dq = trayList().filter(x => developing(x) && !x.mine && !S.rates[x.id]); dq.slice(0, Math.ceil(items.length / 4)).forEach((x, j) => items.splice(1 + j * 5, 0, slideHTML(x, 1 + j * 5, true))); }
   const hp = heroPost(); if (hp && !F.tool) { const k = ps.findIndex(p => p.id === hp.id); if (k >= 0 && k < shown) items.splice(k + (k >= 3 ? 1 : 0), 1); }
   g.innerHTML = items.join('');
   $('#more').innerHTML = shown < ps.length ? `<button class="btn" id="mb">Show more</button>` : `<p class="dim" style="font-size:13px">You’re all caught up. New edits arrive in the darkroom first.</p>`;
   $('#mb')?.addEventListener('click', () => { shown += 18; fillGrid(); });
-  wireCards(g); watchDevelop(g); autoVideos(g);
+  wireCards(g); watchDevelop(g); autoVideos(g); if (reel) wireSlides(g);
   if ($('#mb')) { const so = new IntersectionObserver(es => { if (es[0].isIntersecting) { so.disconnect(); shown += 18; fillGrid(); } }, { rootMargin: '600px' }); so.observe($('#mb')); cleaners.push(() => so.disconnect()); }
 }
 const isTall = a => { const d = a && window.DIM?.[thumb(a).split('/').pop()]; return d ? d[0] / d[1] < .8 : false; };
@@ -238,6 +241,32 @@ function cardHTML(p, i = 9) {
   const t = TOOL[toolOf(p)] || TOOL[postAssets(p)[0]?.t];
   return `<article class="card">${mediaHTML(p, { eager: i < 6 })}<div class="meta"><a class="who" href="#u-${encodeURIComponent(p.au)}">${av(p.au)}<span style="min-width:0"><b>${esc(p.au)}</b> ${lvl(p.au)}${t ? `<span class="tool">${esc(t.name)} · ${ago(p.at)}</span>` : `<span class="tool">${esc(SHOOT[p.s]?.name || '')} · ${ago(p.at)}</span>`}</span></a>
   <button class="lk ${S.likes[p.id] ? 'on' : ''}" data-like="${p.id}" aria-pressed="${!!S.likes[p.id]}" aria-label="Like">${ICON.heart}<span>${likes(p)}</span></button></div></article>`;
+}
+function slideHTML(p, i, dvp) {
+  const as = postAssets(p), a = as[0]; if (!a) return '';
+  const t = TOOL[toolOf(p)] || TOOL[a.t], n = devCount(p), to = dvp ? n * 10 : 100;
+  const key = `sl-${p.id}${dvp ? '-d' : ''}`;
+  const pic = dv(a, { p: 0, dev: true, lazy: i > 2, alt: a.o.alt }).replace('<div class="dv ', `<div data-in="${key}" data-to="${to}" class="dv `);
+  return `<article class="slide ${dvp ? 'dvp' : ''}" data-post="${p.id}">${pic}${a.v && !dvp ? `<video data-auto muted playsinline loop preload="none" poster="${M(a.o.poster)}" src="${M(a.o.src)}"></video>` : ''}
+  <div class="sl-t">${dvp ? `<span class="pill dvpill">${ICON.lines}In the darkroom · <b class="pc">${n * 10}%</b> developed</span>` : `${p.ty === 'shoot' ? `<span class="pill">${as.length} shots</span>` : a.v ? `<span class="pill">${ICON.play}Video</span>` : ''}${firstPost[p.au] === p.id ? '<span class="pill">First post</span>' : ''}`}</div>
+  <div class="sl-b"><a class="who" href="#u-${encodeURIComponent(p.au)}">${av(p.au)}<span><b>${esc(p.au)}</b> ${lvl(p.au)}<span class="tool">${t ? esc(t.name) + ' · ' : ''}${ago(p.at)}</span></span></a>
+  ${dvp ? `<div class="sl-rate"><div class="rate" role="group" aria-label="Rate to develop it">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><p class="sl-note">Rate it. Each rating develops it 10% until it’s live for everyone.</p></div>`
+    : `<div class="sl-act">${t ? `<a class="btn white lg" href="#tool-${t.id}" data-remix="${p.id}">${ICON.remix}Recreate</a>` : `<a class="btn white lg" href="#post-${p.id}">Open the shoot</a>`}<button class="ib lk ${S.likes[p.id] ? 'on' : ''}" data-like="${p.id}" aria-pressed="${!!S.likes[p.id]}" aria-label="Like">${ICON.heart}<span>${likes(p)}</span></button><button class="ib" data-share="${p.id}" aria-label="Share">${ICON.share}</button></div>`}</div></article>`;
+}
+function wireSlides(root) {
+  $$('.slide[data-post]', root).forEach(sl => {
+    sl.addEventListener('click', e => { if (e.target.closest('a,button')) return; go('post-' + sl.dataset.post); });
+    $('[data-share]', sl)?.addEventListener('click', () => shareSheet(POSTS()[sl.dataset.post]));
+    const rb = $$('.rate button', sl); if (!rb.length) return;
+    rb.forEach((b, k) => b.onclick = () => {
+      if ($('.rate.locked', sl)) return; const p = POSTS()[sl.dataset.post];
+      rb.forEach((x, j) => x.classList.toggle('h', j <= k)); $('.rate', sl).classList.add('locked');
+      S.rates[p.id] = k + 1; S.today++; save(); updRing();
+      const m = devCount(p), d = $('.dv', sl); $('.pc', sl).textContent = `${Math.min(100, m * 10)}%`; develop(d, Math.min(100, m * 10), RM ? 10 : 900);
+      if (m >= NEED) { setTimeout(() => { d.classList.add('flash'); sl.classList.add('live'); $('.sl-note', sl).textContent = `Your rating sent ${p.au}’s edit live for everyone.`; $('.dvpill', sl).innerHTML = `${ICON.lines}Live`; }, 750); xp(15, b); }
+      else { $('.sl-note', sl).textContent = `${NEED - m} more rating${NEED - m > 1 ? 's' : ''} and it goes live.`; xp(5, b); }
+    });
+  });
 }
 function weekHTML() {
   const top = board('photographers', 'week').slice(0, 3);
