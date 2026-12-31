@@ -643,7 +643,7 @@ function meSheet() {
 
 /* ================= CASE STUDY ================= */
 function coverPage() {
-  const top = heroPost(), hp = D.posts.filter(p => p.ty !== 'shoot' && !developing(p) && age(p) <= 3 && postAssets(p)[0] && !postAssets(p)[0].v && TOOL[toolOf(p)] && p.id !== top?.id && postAssets(p)[0].o.src !== postAssets(top)?.[0]?.o.src && (window.DIM?.[postAssets(p)[0].o.src.split('/').pop()] || [3, 2])[0] > (window.DIM?.[postAssets(p)[0].o.src.split('/').pop()] || [3, 2])[1] * 1.2).sort((a, b) => points(b) - points(a))[0] || top, ha = hp && postAssets(hp)[0];
+  const hp = heroPost(), ha = hp && postAssets(hp)[0];
   const TR = innerWidth < 900 ? 'trailer-phone.mp4' : 'trailer-laptop.mp4';
   document.body.classList.add('covermode');
   app.innerHTML = `<section class="cover" aria-label="About this entry">${ha ? dv(ha, { p: RM ? 100 : 0, lazy: false, dev: true, alt: '', bp: 'bp2/' + ha.o.src.split('/').pop() }) : ''}
