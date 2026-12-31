@@ -217,7 +217,7 @@ function fillGrid(reset) {
   const reel = REEL();
   const items = ps.slice(0, shown).map((p, i) => reel ? slideHTML(p, i) : cardHTML(p, i));
   if (!F.tool && items.length > 4) items.splice(reel ? 6 : 3, 0, reel ? `<div class="slide wkslide">${weekHTML()}</div>` : weekHTML());
-  if (reel) { const dq = trayList().filter(x => developing(x) && !x.mine && !S.rates[x.id]); dq.slice(0, Math.ceil(items.length / 4)).forEach((x, j) => items.splice(1 + j * 5, 0, slideHTML(x, 1 + j * 5, true))); }
+  if (reel) { const dq = trayList().filter(x => developing(x) && !x.mine && !S.rates[x.id]); dq.slice(0, Math.ceil(items.length / 4)).forEach((x, j) => items.splice(1 + j * 5, 0, slideHTML(x, 1 + j * 5, true))); const mine = trayList().filter(x => x.mine && developing(x)).slice(0, 1); mine.forEach(x => items.unshift(slideHTML(x, 0, true))); }
   const hp = heroPost(); if (hp && !F.tool) { const k = ps.findIndex(p => p.id === hp.id); if (k >= 0 && k < shown) items.splice(k + (k >= 3 ? 1 : 0), 1); }
   g.innerHTML = items.join('');
   $('#more').innerHTML = shown < ps.length ? `<button class="btn" id="mb">Show more</button>` : `<p class="dim" style="font-size:13px">You’re all caught up. New edits arrive in the darkroom first.</p>`;
@@ -248,10 +248,10 @@ function slideHTML(p, i, dvp) {
   const t = TOOL[toolOf(p)] || TOOL[a.t], n = devCount(p), to = dvp ? n * 10 : 100;
   const key = `sl-${p.id}${dvp ? '-d' : ''}`;
   const pic = dv(a, { p: 0, dev: true, lazy: i > 2, alt: a.o.alt }).replace('<div class="dv ', `<div data-in="${key}" data-to="${to}" class="dv `);
-  return `<article class="slide ${dvp ? 'dvp' : ''}" data-post="${p.id}">${pic}${a.v && !dvp ? `<video data-auto muted playsinline loop preload="none" poster="${M(a.o.poster)}" src="${M(a.o.src)}"></video>` : ''}
-  <div class="sl-t">${dvp ? `<span class="pill dvpill">${ICON.lines}In the darkroom · <b class="pc">${n * 10}%</b> developed</span>` : `${p.ty === 'shoot' ? `<span class="pill">${as.length} shots</span>` : a.v ? `<span class="pill">${ICON.play}Video</span>` : ''}${firstPost[p.au] === p.id ? '<span class="pill">First post</span>' : ''}`}</div>
+  return `<article class="slide ${dvp ? 'dvp' : ''} ${p.mine ? 'mine' : ''}" data-post="${p.id}">${pic}${a.v && !dvp ? `<video data-auto muted playsinline loop preload="none" poster="${M(a.o.poster)}" src="${M(a.o.src)}"></video>` : ''}
+  <div class="sl-t">${dvp ? `<span class="pill dvpill">${ICON.lines}${p.mine ? 'Yours · ' : 'In the darkroom · '}<b class="pc">${n * 10}%</b> developed</span>` : `${p.ty === 'shoot' ? `<span class="pill">${as.length} shots</span>` : a.v ? `<span class="pill">${ICON.play}Video</span>` : ''}${firstPost[p.au] === p.id ? '<span class="pill">First post</span>' : ''}`}</div>
   <div class="sl-b"><a class="who" href="#u-${encodeURIComponent(p.au)}">${av(p.au)}<span><b>${esc(p.au)}</b> ${lvl(p.au)}<span class="tool">${t ? esc(t.name) + ' · ' : ''}${ago(p.at)}</span></span></a>
-  ${dvp ? `<div class="sl-rate"><div class="rate" role="group" aria-label="Rate to develop it">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><p class="sl-note">Rate it. Each rating develops it 10% until it’s live for everyone.</p></div>`
+  ${dvp && p.mine ? `<div class="sl-act"><button class="btn mint lg" data-share="${p.id}">${ICON.share}Share it to get ratings</button></div><p class="sl-note" style="margin-top:-4px">Ten ratings and it’s live for everyone. First posts go to the front.</p>` : dvp ? `<div class="sl-rate"><div class="rate" role="group" aria-label="Rate to develop it">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><p class="sl-note">Rate it. Each rating develops it 10% until it’s live for everyone.</p></div>`
     : `<div class="sl-act">${t ? `<a class="btn white lg" href="#tool-${t.id}" data-remix="${p.id}">${ICON.remix}Recreate</a>` : `<a class="btn white lg" href="#post-${p.id}">Open the shoot</a>`}<button class="ib lk ${S.likes[p.id] ? 'on' : ''}" data-like="${p.id}" aria-pressed="${!!S.likes[p.id]}" aria-label="Like">${ICON.heart}<span>${likes(p)}</span></button><button class="ib" data-share="${p.id}" aria-label="Share">${ICON.share}</button></div>`}</div></article>`;
 }
 function wireSlides(root) {
@@ -464,7 +464,7 @@ function wireStage(t, c, res) {
   let last = -1, stop = false;
   const tick = () => {
     if (stop || !v.isConnected) return;
-    const tt = v.currentTime; const s = tl.find(x => x[1] <= tt && tt < x[2]) || tl[tl.length - 1]; const k = s ? s[0] : 0;
+    const tt = v.currentTime + 0.15; const s = tl.find(x => x[1] <= tt && tt < x[2]) || tl[tl.length - 1]; const k = s ? s[0] : 0;
     slots.forEach((b, j) => { const seg = tl[j]; $('.pr', b).style.width = (j === k && seg ? Math.max(0, Math.min(1, (tt - seg[1]) / (seg[2] - seg[1]))) * 100 : 0) + '%'; });
     if (k !== last) { last = k; slots.forEach((b, j) => b.classList.toggle('on', j === k)); if (!$('.slot:hover')) setLine(t, k); }
     v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
@@ -564,7 +564,7 @@ function shareSheet(p, fresh) {
   ${fresh ? `<button class="btn mint" id="see">See it in the darkroom</button>` : ''}`);
   $('#cp', s).onclick = () => { (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => toast('Link copied'), () => toast('Copy the link above')); };
   $('#ns', s)?.addEventListener('click', () => navigator.share({ title: 'AutoHDR', text: `Made with ${t ? t.name : 'AutoHDR'}`, url }).catch(() => { }));
-  $('#see', s)?.addEventListener('click', () => { s.remove(); F = { ...F0 }; go('feed'); setTimeout(() => $('.tray')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200); });
+  $('#see', s)?.addEventListener('click', () => { s.remove(); F = { ...F0 }; go('feed'); setTimeout(() => (REEL() ? $('.slide.mine') : $('.tray'))?.scrollIntoView({ behavior: 'smooth', block: REEL() ? 'start' : 'center' }), 250); });
 }
 function sheet(html) {
   const s = document.createElement('div'); s.className = 'scrim'; s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><button class="ib x" aria-label="Close">${ICON.x}</button>${html}</div>`;
@@ -649,7 +649,7 @@ function coverPage() {
   app.innerHTML = `<section class="cover" aria-label="About this entry">${ha ? dv(ha, { p: RM ? 100 : 0, lazy: false, dev: true, alt: '', bp: 'bp2/' + ha.o.src.split('/').pop() }) : ''}
   <div class="cv-in"><span class="tag">AutoHDR UI/UX design challenge · by AJ</span>
   <h1>Every photo develops.</h1>
-  <p>A live feed and tool pages for AutoHDR, built on one idea. A photo starts as a line drawing and develops into the real image: when the feed opens, while your result is being made, and in the darkroom, where each community rating develops a new post until it’s live.</p>
+  <p>A live feed and tool pages for AutoHDR, built on one idea: a photo starts as a line drawing and develops into the real image.<span class="cv-more"> It happens when the feed opens, while your result is being made, and in the darkroom, where each community rating develops a new post until it’s live.</span></p>
   <div class="cv-links">
     <a class="cv-card on" href="#feed"><span class="ic">${ICON.feed}</span><span><b>Prototype</b><small>Open the working site</small></span><i>${ICON.arrow || '→'}</i></a>
     <button class="cv-card" id="cvt"><span class="ic">${ICON.play}</span><span><b>Trailer</b><small>One minute, recorded on the site</small></span><i>${ICON.play}</i></button>
