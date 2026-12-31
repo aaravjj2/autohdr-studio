@@ -631,7 +631,7 @@ body.recmode .thead .lede,body.recmode .io{display:none}
 /* ---------- phone reel: one post per screen, each develops as it arrives ---------- */
 .reel{display:none}
 @media (max-width:700px){
-  html:has(body.reelmode){scroll-snap-type:y mandatory}
+  html:has(body.reelmode){scroll-snap-type:y mandatory;scroll-padding-top:0}
   body.reelmode .hero{scroll-snap-align:start;scroll-margin-top:var(--top);margin-bottom:0}
   .reel{display:block;margin:0 -16px}
   .slide{position:relative;scroll-margin-top:var(--top);height:calc(100svh - var(--top) - var(--tab));overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:#000;border-bottom:1px solid rgba(255,255,255,.06)}
