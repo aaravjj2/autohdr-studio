@@ -203,9 +203,9 @@ function activeChips() {
 }
 function trayHTML(tray, dev) {
   if (!tray.length) return '';
-  const left = Math.max(0, GOAL - S.today);
-  return `<section class="tray" aria-labelledby="trh"><div class="tray-h"><div><h2 id="trh">${ICON.lines}The darkroom</h2><p>Rate new posts to develop them.</p></div>
-  ${dev.length ? `<button class="btn" id="dr-go">${ICON.star}${left ? `Rate ${Math.min(left, dev.length)}` : 'Rate more'}</button>` : ''}</div>
+  const left = Math.max(0, GOAL - S.today), todo = dev.filter(p => !S.rates[p.id] && !p.mine).length;
+  return `<section class="tray" aria-labelledby="trh"><div class="tray-h"><div><h2 id="trh">${ICON.lines}The darkroom</h2><p>${todo ? 'Rate new posts to develop them.' : 'You’re all caught up. You’ve rated every new post.'}</p></div>
+  ${todo ? `<button class="btn" id="dr-go">${ICON.star}${left ? `Rate ${Math.min(left, todo)}` : 'Rate more'}</button>` : ''}</div>
   <div class="strip">${tray.slice(0, 14).map(p => { const a = postAssets(p)[0], n = devCount(p), done = n >= NEED; return `<button class="dc ${done ? 'done' : ''}" data-id="${p.id}" aria-label="${esc(p.au)}: ${done ? 'developed' : `${n} of ${NEED} ratings`}"><div style="position:relative">${dv(a, { p: Math.round(n / NEED * 100), edge: false })}${firstPost[p.au] === p.id || p.mine ? `<span class="pill first">${p.mine ? 'Yours' : 'First post'}</span>` : ''}<span class="meter" style="--p:${n / NEED * 100}%"><i></i></span></div>
   <div class="nm">${av(p.au)}<span>${esc(p.au)}</span></div><div class="st">${done ? 'Developed · live' : `${n}/${NEED} · ${ago(p.at)}`}</div></button>`; }).join('')}</div></section>`;
 }
@@ -217,7 +217,7 @@ function fillGrid(reset) {
   const reel = REEL();
   const items = ps.slice(0, shown).map((p, i) => reel ? slideHTML(p, i) : cardHTML(p, i));
   if (!F.tool && items.length > 4) items.splice(reel ? 6 : 3, 0, reel ? `<div class="slide wkslide">${weekHTML()}</div>` : weekHTML());
-  if (reel) { const dq = trayList().filter(x => developing(x) && !x.mine && !S.rates[x.id]); dq.slice(0, Math.ceil(items.length / 4)).forEach((x, j) => items.splice(1 + j * 5, 0, slideHTML(x, 1 + j * 5, true))); const mine = trayList().filter(x => x.mine && developing(x)).slice(0, 1); mine.forEach(x => items.unshift(slideHTML(x, 0, true))); }
+  if (reel) { const dq = trayList().filter(x => developing(x) && !x.mine && !S.rates[x.id]); dq.slice(0, Math.ceil(items.length / 4)).forEach((x, j) => items.splice(1 + j * 5, 0, slideHTML(x, 1 + j * 5, true))); if (!dq.length) items.splice(1, 0, doneSlide()); const mine = trayList().filter(x => x.mine && developing(x)).slice(0, 1); mine.forEach(x => items.unshift(slideHTML(x, 0, true))); }
   const hp = heroPost(); if (hp && !F.tool) { const k = ps.findIndex(p => p.id === hp.id); if (k >= 0 && k < shown) items.splice(k + (k >= 3 ? 1 : 0), 1); }
   g.innerHTML = items.join('');
   $('#more').innerHTML = shown < ps.length ? `<button class="btn" id="mb">Show more</button>` : `<p class="dim" style="font-size:13px">You’re all caught up. New edits arrive in the darkroom first.</p>`;
@@ -253,6 +253,10 @@ function slideHTML(p, i, dvp) {
   <div class="sl-b"><a class="who" href="#u-${encodeURIComponent(p.au)}">${av(p.au)}<span><b>${esc(p.au)}</b> ${lvl(p.au)}<span class="tool">${t ? esc(t.name) + ' · ' : ''}${ago(p.at)}</span></span></a>
   ${dvp && p.mine ? `<div class="sl-act"><button class="btn mint lg" data-share="${p.id}">${ICON.share}Share it to get ratings</button></div><p class="sl-note" style="margin-top:-4px">Ten ratings and it’s live for everyone. First posts go to the front.</p>` : dvp ? `<div class="sl-rate"><div class="rate" role="group" aria-label="Rate to develop it">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><p class="sl-note">Rate it. Each rating develops it 10% until it’s live for everyone.</p></div>`
     : `<div class="sl-act">${t ? `<a class="btn white lg" href="#tool-${t.id}" data-remix="${p.id}">${ICON.remix}Recreate</a>` : `<a class="btn white lg" href="#post-${p.id}">Open the shoot</a>`}<button class="ib lk ${S.likes[p.id] ? 'on' : ''}" data-like="${p.id}" aria-pressed="${!!S.likes[p.id]}" aria-label="Like">${ICON.heart}<span>${likes(p)}</span></button><button class="ib" data-share="${p.id}" aria-label="Share">${ICON.share}</button></div>`}</div></article>`;
+}
+function doneSlide() {
+  const helped = Object.keys(S.rates).map(id => POSTS()[id]).filter(Boolean), live = helped.filter(p => devCount(p) >= NEED).length;
+  return `<div class="slide wkslide caught"><div class="wk" style="text-align:center"><span class="tag">${ICON.lines}The darkroom</span><h3 style="margin:8px 0 6px">You’re all caught up</h3><p class="mute" style="font-size:14px">You’ve rated every new post${helped.length ? `, and ${live} went live` : ''}. New posts show up here first.</p><a class="btn mint" style="margin-top:14px" href="#tools">${ICON.upload}Post your own</a></div></div>`;
 }
 function wireSlides(root) {
   $$('.slide[data-post]', root).forEach(sl => {
@@ -334,8 +338,8 @@ function darkroom(startId) {
     const streak = S.today >= GOAL ? S.streak + (S.stk === todayKey ? 0 : 1) : S.streak;
     if (S.today >= GOAL && S.stk !== todayKey) { S.stk = todayKey; S.streak = streak; save(); }
     el.innerHTML = `<div class="dr-h"><div class="pg">${q.map(() => '<i class="on"></i>').join('')}</div><button class="ib" id="drx" aria-label="Close">${ICON.x}</button></div>
-    <div class="dr-b"><div class="dr-end">${rated.length ? `<div class="devd" data-n="${rated.length}">${rated.map(r => { const m = devCount(r); return `<a href="#post-${r.id}" class="${m >= NEED ? 'is-live' : ''}">${dv(postAssets(r)[0], { p: 0, dev: true, lazy: false })}<span class="pill">${m >= NEED ? 'Live' : `${m * 10}%`}</span><small>${esc(r.au.split(' ')[0])}</small></a>`; }).join('')}</div>` : ringSVG().replace('<svg', '<svg class="endring" style="width:84px;height:84px;transform:rotate(-90deg)"')}<h2>${done ? (S.today >= GOAL ? 'Darkroom done for today' : `${done} developed`) : 'Nothing left to develop'}</h2>
-    <p class="mute">${done ? `You helped ${done} photographer${done > 1 ? 's' : ''} get seen today. ${S.today >= GOAL ? `That’s a ${streak}-day streak.` : `${GOAL - S.today} more to keep your streak.`}` : 'Every new post has its ratings. Come back tomorrow, or post your own.'}</p>
+    <div class="dr-b"><div class="dr-end">${rated.length ? `<div class="devd" data-n="${rated.length}">${rated.map(r => { const m = devCount(r); return `<a href="#post-${r.id}" class="${m >= NEED ? 'is-live' : ''}">${dv(postAssets(r)[0], { p: 0, dev: true, lazy: false })}<span class="pill">${m >= NEED ? 'Live' : `${m * 10}%`}</span><small>${esc(r.au.split(' ')[0])}</small></a>`; }).join('')}</div>` : ringSVG().replace('<svg', '<svg class="endring" style="width:84px;height:84px;transform:rotate(-90deg)"')}<h2>${done ? (S.today >= GOAL ? 'Darkroom done for today' : `${done} developed`) : 'You’re all caught up'}</h2>
+    <p class="mute">${done ? `You helped ${done} photographer${done > 1 ? 's' : ''} get seen today. ${S.today >= GOAL ? `That’s a ${streak}-day streak.` : `${GOAL - S.today} more to keep your streak.`}` : 'You’ve rated every new post. New ones show up here first, or post your own.'}</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${rated.length ? `<button class="btn mint" id="drs">${ICON.share}Share</button>` : ''}<button class="btn" id="drb">Back to the feed</button><a class="btn ${rated.length ? '' : 'mint'}" href="#tools">${ICON.upload}Post your own</a></div></div></div>`;
     $$('.devd .dv', el).forEach((d, k) => setTimeout(() => develop(d, Math.min(100, devCount(rated[k]) / NEED * 100), RM ? 10 : 900), 120 * k));
     $$('.devd a', el).forEach(a => a.addEventListener('click', () => { el.remove(); removeEventListener('keydown', key); }));
@@ -647,16 +651,14 @@ function coverPage() {
   const TR = innerWidth < 900 ? 'trailer-phone.mp4' : 'trailer-laptop.mp4';
   document.body.classList.add('covermode');
   app.innerHTML = `<section class="cover" aria-label="About this entry">${ha ? dv(ha, { p: RM ? 100 : 0, lazy: false, dev: true, alt: '', bp: 'bp2/' + ha.o.src.split('/').pop() }) : ''}
-  <div class="cv-in"><span class="tag">AutoHDR UI/UX design challenge · by AJ</span>
-  <h1>Every photo develops.</h1>
-  <p>A live feed and tool pages for AutoHDR, built on one idea: a photo starts as a line drawing and develops into the real image.<span class="cv-more"> It happens when the feed opens, while your result is being made, and in the darkroom, where each community rating develops a new post until it’s live.</span></p>
-  <div class="cv-links">
-    <a class="cv-card on" href="#feed"><span class="ic">${ICON.feed}</span><span><b>Prototype</b><small>Open the working site</small></span><i>${ICON.arrow || '→'}</i></a>
-    <button class="cv-card" id="cvt"><span class="ic">${ICON.play}</span><span><b>Trailer</b><small>One minute, recorded on the site</small></span><i>${ICON.play}</i></button>
-    <a class="cv-card" href="#story"><span class="ic">${ICON.lines}</span><span><b>Case study</b><small>The problem, the idea, what I left out</small></span><i>${ICON.arrow || '→'}</i></a>
-  </div>
-  <p class="cv-f">Try first: <a href="#tool-five-shot-sunlit-architecture-montage">a tool page</a> · <a href="#darkroom">the darkroom</a> · <a href="#leaders">the leaderboard</a></p></div></section>`;
-  const d = $('.cover .dv'); if (d && !RM) setTimeout(() => develop(d, 100, 3200), 250);
+  <div class="cv-in"><div class="cv-meter" aria-hidden="true"><span class="cv-dot"></span><span id="cvm">Developing 0%</span><span class="cv-bar"><i id="cvb"></i></span></div>
+  <h1>Every photo<br>develops.</h1>
+  <p>A live feed and tool pages for AutoHDR, built on one idea: a photo starts as a line drawing and becomes the real image.<span class="cv-more"> You see it when the feed opens, while your result is made, and in the darkroom, where each rating develops a new post until it’s live.</span></p>
+  <div class="cv-cta"><a class="btn mint lg" href="#feed">${ICON.feed}Open the prototype</a><button class="cv-txt" id="cvt">${ICON.play}Watch the trailer <small>1 min</small></button><a class="cv-txt" href="#story">${ICON.lines}Read the case study</a></div>
+  <p class="cv-by">A concept for the AutoHDR UI/UX design challenge, by AJ</p></div></section>`;
+  const d = $('.cover .dv'), m = $('#cvm'), bar = $('#cvb');
+  const read = () => { if (!d || !d.isConnected) return; const v = Math.round(parseFloat(getComputedStyle(d).getPropertyValue('--p')) || 0); m.textContent = v >= 100 ? 'Developed · live' : `Developing ${v}%`; bar.style.width = v + '%'; if (v >= 100) $('.cv-meter').classList.add('done'); else requestAnimationFrame(read); };
+  if (d && !RM) { setTimeout(() => develop(d, 100, 3400), 300); requestAnimationFrame(read); } else if (m) { m.textContent = 'Developed · live'; bar.style.width = '100%'; }
   $('#cvt').onclick = () => { const s = sheet(`<div class="cv-vid"><video controls autoplay playsinline src="${TR}" poster="${M(BP('media/c03.jpg'))}"></video></div>`); s.classList.add('vidsheet'); };
   cleaners.push(() => document.body.classList.remove('covermode'));
 }
@@ -673,7 +675,7 @@ function storyPage() {
   <p><strong>Answer: the creator’s own five photos, in order, in sync with the video.</strong> Each slot shows a real example with a two-to-four-word name. As the clip plays, the matching slot lights up and fills a small progress bar, so you see shot 2 hand off to shot 3. Hover or tap a slot to read what it needs and jump the video there. On a phone, the video, all five slots and the upload button fit on one screen.</p>
   <p>Drop your photos in any order and tap two to swap them. Try the samples and each one develops from its line drawing into its slot. Then the result develops on the stage, ending on Post, Save and Share.</p>
   <h2>2. Getting noticed on day one</h2>
-  <p>Big feeds reward people who already have followers. So every new post starts in <strong>the darkroom</strong>, a strip at the top of the live feed that every member sees first. Posts show as drawings. Each rating develops them 10%. At ten ratings they go live. First posts always go to the front.</p>
+  <p>Big feeds reward people who already have followers. So every new post starts in <strong>the darkroom</strong>, a strip at the top of the live feed on a laptop, and posts inside the feed on a phone, that every member sees first. Posts show as drawings. Each rating develops them 10%. At ten ratings they go live. First posts always go to the front.</p>
   <p>On a phone the feed is one post per screen, and every post develops from its drawing as you arrive. Every fifth screen is a darkroom post you can rate right there, so getting new photographers seen is part of scrolling, not a separate chore. Your own new post sits first, with a Share button to bring in ratings.</p>
   <div class="loop"><div><b>Post</b>from any tool</div><div><b>Darkroom</b>starts as lines</div><div><b>Rated</b>by 10 members</div><div><b>Live</b>in the main feed</div><div><b>Recreated</b>friends post theirs</div></div>
   <p>Rating five a day is the daily habit, tracked by the ring in the header. It’s quick, it’s visual and it’s useful: your vote is what makes someone’s photo appear.</p>
