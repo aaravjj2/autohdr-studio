@@ -149,8 +149,8 @@ let F = { ...F0 };
 const hot = p => (likes(p) + rating(p) * 30 + recs(p) * 12) / Math.pow(age(p) + 2, 1.1);
 function feedList() {
   let ps = allPosts().filter(p => postAssets(p).length && !developing(p));
-  const isV = p => p.ty !== 'shoot' && postAssets(p)[0]?.v;
-  if (F.kind === 'shoot') ps = ps.filter(p => p.ty === 'shoot');
+  const isV = p => postAssets(p)[0]?.v && !(p.ty === 'shoot' && postAssets(p).length > 1 && !p.mine);
+  if (F.kind === 'shoot') ps = ps.filter(p => p.ty === 'shoot' && !isV(p) && postAssets(p).length > 1);
   else if (F.kind === 'photo') ps = ps.filter(p => p.ty !== 'shoot' && !isV(p));
   else if (F.kind === 'video') ps = ps.filter(isV);
   if (F.tool) ps = ps.filter(p => toolOf(p) === F.tool || (p.ty === 'shoot' && postAssets(p).some(a => a.t === F.tool)));
@@ -180,7 +180,7 @@ function feedPage() {
   <div class="active">${activeChips()}</div>
   <div class="${REEL() ? 'reel' : 'grid'}" id="grid"></div><div class="more" id="more"></div></div>`;
   $('#sort').value = F.sort;
-  $$('.seg [data-k]').forEach(b => b.onclick = () => { F.kind = b.dataset.k; feedPage(); });
+  $$('.seg [data-k]').forEach(b => b.onclick = () => { F.kind = b.dataset.k; feedPage(); if (REEL()) requestAnimationFrame(() => $('#grid .slide')?.scrollIntoView({ block: 'start' })); });
   $('#sort').onchange = e => { F.sort = e.target.value; fillGrid(true); };
   $('#fb').onclick = filterSheet;
   $$('.active [data-x]').forEach(b => b.onclick = () => { const k = b.dataset.x; F[k] = F0[k]; if (k === 'tool' && location.hash.startsWith('#examples-')) { history.replaceState(null, '', '#feed'); } feedPage(); });
@@ -215,6 +215,7 @@ function fillGrid(reset) {
   if (reset) shown = 18;
   if (!ps.length) { g.innerHTML = `<div class="empty" style="column-span:all"><h3>Nothing matches yet</h3><p>Try a longer time range or a lower rating.</p><button class="btn" style="margin-top:16px" id="clr">Clear filters</button></div>`; $('#clr').onclick = () => { F = { ...F0 }; go('feed'); }; $('#more').innerHTML = ''; return; }
   const reel = REEL();
+  if (reel && F.kind === 'all') { const k = ps.findIndex(p => p.ty === 'shoot' && postAssets(p).length > 1 && !postAssets(p)[0]?.v); if (k > 2) { const [sh] = ps.splice(k, 1); ps.splice(2, 0, sh); } }
   const items = ps.slice(0, shown).map((p, i) => reel ? slideHTML(p, i) : cardHTML(p, i));
   if (!F.tool && items.length > 4) items.splice(reel ? 6 : 3, 0, reel ? `<div class="slide wkslide">${weekHTML()}</div>` : weekHTML());
   if (reel) { const dq = trayList().filter(x => developing(x) && !x.mine && !S.rates[x.id]); dq.slice(0, Math.ceil(items.length / 4)).forEach((x, j) => items.splice(1 + j * 5, 0, slideHTML(x, 1 + j * 5, true))); if (!dq.length) items.splice(1, 0, doneSlide()); const mine = trayList().filter(x => x.mine && developing(x)).slice(0, 1); mine.forEach(x => items.unshift(slideHTML(x, 0, true))); }
@@ -247,9 +248,11 @@ function slideHTML(p, i, dvp) {
   const as = postAssets(p), a = as[0]; if (!a) return '';
   const t = TOOL[toolOf(p)] || TOOL[a.t], n = devCount(p), to = dvp ? n * 10 : 100;
   const key = `sl-${p.id}${dvp ? '-d' : ''}`;
-  const pic = dv(a, { p: 0, dev: true, lazy: i > 2, alt: a.o.alt }).replace('<div class="dv ', `<div data-in="${key}" data-to="${to}" class="dv `);
+  const shoot = p.ty === 'shoot' && !dvp && as.length > 1, before = !dvp && !shoot && !a.v && a.i?.[0]?.src;
+  const pic = shoot ? `<div class="sl-car" aria-label="${as.length} shots, swipe sideways">${as.map((x, k) => `<div class="sl-sh">${dv(x, { p: 0, dev: true, lazy: k > 0 || i > 2, alt: x.o.alt }).replace('<div class="dv ', `<div data-in="${key}-${k}" class="dv `)}</div>`).join('')}</div>`
+    : dv(a, { p: 0, dev: true, lazy: i > 2, alt: a.o.alt }).replace('<div class="dv ', `<div data-in="${key}" data-to="${to}" class="dv `) + (before ? `<img class="sl-bfr" src="${M(a.i[0].src)}" alt="The original photo, before the edit" loading="lazy" draggable="false">` : '');
   return `<article class="slide ${dvp ? 'dvp' : ''} ${p.mine ? 'mine' : ''}" data-post="${p.id}">${pic}${a.v && !dvp ? `<video data-auto muted playsinline loop preload="none" poster="${M(a.o.poster)}" src="${M(a.o.src)}"></video>` : ''}
-  <div class="sl-t">${dvp ? `<span class="pill dvpill">${ICON.lines}${p.mine ? 'Yours · ' : 'In the darkroom · '}<b class="pc">${n * 10}%</b> developed</span>` : `${p.ty === 'shoot' ? `<span class="pill">${as.length} shots</span>` : a.v ? `<span class="pill">${ICON.play}Video</span>` : ''}${firstPost[p.au] === p.id ? '<span class="pill">First post</span>' : ''}`}</div>
+  <div class="sl-t">${dvp ? `<span class="pill dvpill">${ICON.lines}${p.mine ? 'Yours · ' : 'In the darkroom · '}<b class="pc">${n * 10}%</b> developed</span>` : `${shoot ? `<span class="pill sl-cnt">1 / ${as.length}</span><span class="pill">Swipe for every shot</span>` : p.ty === 'shoot' ? `<span class="pill">${as.length} shots</span>` : a.v ? `<span class="pill">${ICON.play}Video</span>` : ''}${before ? `<span class="pill sl-hold">${ICON.eye}Hold for the original</span>` : ''}${firstPost[p.au] === p.id ? '<span class="pill">First post</span>' : ''}`}</div>${shoot ? `<div class="sl-dots">${as.slice(0, 12).map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div>` : ''}
   <div class="sl-b"><a class="who" href="#u-${encodeURIComponent(p.au)}">${av(p.au)}<span><b>${esc(p.au)}</b> ${lvl(p.au)}<span class="tool">${t ? esc(t.name) + ' · ' : ''}${ago(p.at)}</span></span></a>
   ${dvp && p.mine ? `<div class="sl-act"><button class="btn mint lg" data-share="${p.id}">${ICON.share}Share it to get ratings</button></div><p class="sl-note" style="margin-top:-4px">Ten ratings and it’s live for everyone. First posts go to the front.</p>` : dvp ? `<div class="sl-rate"><div class="rate" role="group" aria-label="Rate to develop it">${[1, 2, 3, 4, 5].map(r => `<button data-r="${r}" aria-label="${r} star${r > 1 ? 's' : ''}">${ICON.star}</button>`).join('')}</div><p class="sl-note">Rate it. Each rating develops it 10% until it’s live for everyone.</p></div>`
     : `<div class="sl-act">${t ? `<a class="btn white lg" href="#tool-${t.id}" data-remix="${p.id}">${ICON.remix}Recreate</a>` : `<a class="btn white lg" href="#post-${p.id}">Open the shoot</a>`}<button class="ib lk ${S.likes[p.id] ? 'on' : ''}" data-like="${p.id}" aria-pressed="${!!S.likes[p.id]}" aria-label="Like">${ICON.heart}<span>${likes(p)}</span></button><button class="ib" data-share="${p.id}" aria-label="Share">${ICON.share}</button></div>`}</div></article>`;
@@ -260,7 +263,17 @@ function doneSlide() {
 }
 function wireSlides(root) {
   $$('.slide[data-post]', root).forEach(sl => {
-    sl.addEventListener('click', e => { if (e.target.closest('a,button')) return; go('post-' + sl.dataset.post); });
+    let held = false, ht;
+    sl.addEventListener('click', e => { if (held) { held = false; return; } if (e.target.closest('a,button,.sl-car')) return; go('post-' + sl.dataset.post); });
+    if ($('.sl-bfr', sl)) {
+      const on = e => { if (e.target.closest('a,button')) return; ht = setTimeout(() => { held = true; sl.classList.add('orig'); }, 220); };
+      const off = () => { clearTimeout(ht); if (sl.classList.contains('orig')) { sl.classList.remove('orig'); setTimeout(() => held = false, 400); } };
+      sl.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => sl.addEventListener(ev, off));
+      sl.addEventListener('contextmenu', e => e.preventDefault());
+    }
+    const car = $('.sl-car', sl); if (car) { const cnt = $('.sl-cnt', sl), dots = $$('.sl-dots i', sl), n = car.children.length; let last = 0;
+      car.addEventListener('scroll', () => { const k = Math.round(car.scrollLeft / car.clientWidth); if (k === last) return; last = k; cnt.textContent = `${k + 1} / ${n}`; dots.forEach((d, j) => d.classList.toggle('on', j === Math.min(k, dots.length - 1))); }, { passive: true });
+      car.addEventListener('click', e => { if (e.target.closest('a,button')) return; go('post-' + sl.dataset.post); }); }
     $('[data-share]', sl)?.addEventListener('click', () => shareSheet(POSTS()[sl.dataset.post]));
     const rb = $$('.rate button', sl); if (!rb.length) return;
     rb.forEach((b, k) => b.onclick = () => {
@@ -545,7 +558,7 @@ function generate(t, c, sample) {
   }, RM ? 50 : 2500);
 }
 function publishSheet(t, res, sample) {
-  const shoot = sample?.s && SHOOT[sample.s];
+  const shoot = !res.v && sample?.s && SHOOT[sample.s];
   let which = 'one';
   const s = sheet(`<h2>Post to the live feed</h2><p class="mute" style="font-size:14px">It starts in the darkroom as a line drawing. Ten ratings from other photographers and it develops into the main feed.</p>
   <button class="opt on" data-w="one">${dv(res, { edge: false })}<span><b>Just this ${res.v ? 'video' : 'photo'}</b><span>${esc(t.name)}</span></span></button>
@@ -676,7 +689,7 @@ function storyPage() {
   <p>Drop your photos in any order and tap two to swap them. Try the samples and each one develops from its line drawing into its slot. Then the result develops on the stage, ending on Post, Save and Share.</p>
   <h2>2. Getting noticed on day one</h2>
   <p>Big feeds reward people who already have followers. So every new post starts in <strong>the darkroom</strong>, a strip at the top of the live feed on a laptop, and posts inside the feed on a phone, that every member sees first. Posts show as drawings. Each rating develops them 10%. At ten ratings they go live. First posts always go to the front.</p>
-  <p>On a phone the feed is one post per screen, and every post develops from its drawing as you arrive. Every fifth screen is a darkroom post you can rate right there, so getting new photographers seen is part of scrolling, not a separate chore. Your own new post sits first, with a Share button to bring in ratings.</p>
+  <p>On a phone the feed is one post per screen, and every post develops from its drawing as you arrive. Every fifth screen is a darkroom post you can rate right there, so getting new photographers seen is part of scrolling, not a separate chore. Your own new post sits first, with a Share button to bring in ratings. Press and hold any edit to see the original photo, and swipe sideways to go through a whole shoot.</p>
   <div class="loop"><div><b>Post</b>from any tool</div><div><b>Darkroom</b>starts as lines</div><div><b>Rated</b>by 10 members</div><div><b>Live</b>in the main feed</div><div><b>Recreated</b>friends post theirs</div></div>
   <p>Rating five a day is the daily habit, tracked by the ring in the header. It’s quick, it’s visual and it’s useful: your vote is what makes someone’s photo appear.</p>
   <h2>3. Why people stay for years</h2>
