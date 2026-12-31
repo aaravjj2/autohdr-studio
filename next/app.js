@@ -108,7 +108,7 @@ function ringSVG() { const c = 2 * Math.PI * 12, k = Math.min(1, S.today / GOAL)
 function shell() {
   document.body.insertAdjacentHTML('afterbegin', `<canvas id="sky" aria-hidden="true"></canvas><div class="glow" aria-hidden="true"></div><div class="facebox">Your face here</div>
   <header class="hd"><a class="brand" href="#feed" aria-label="AutoHDR live feed"><img src="${ROOT}brand/logo.png" alt="">AutoHDR</a>
-  <nav class="nav" aria-label="Main"><a href="#feed" data-r="feed">Live</a><a href="#tools" data-r="tools">Tools</a><a href="#leaders" data-r="leaders">Leaderboard</a></nav>
+  <nav class="nav" aria-label="Main"><a href="#feed" data-r="feed">Live</a><a href="#tools" data-r="tools">Tools</a><a href="#leaders" data-r="leaders">Leaderboard</a><a href="#story" data-r="story">Case study</a></nav>
   <div class="hd-r"><button class="ring" id="ring" aria-label="Your darkroom goal and level">${ringSVG()}<span><b id="rn">${Math.min(S.today, GOAL)}/${GOAL}</b> developed today</span></button><a class="btn mint sm" href="#tools">${ICON.upload}Start editing</a></div></header>
   <nav class="tabs" aria-label="Tabs"><a href="#feed" data-r="feed">${ICON.feed}Live</a><a href="#tools" data-r="tools">${ICON.tools}Tools</a><a class="plus" href="#tools" aria-label="Start editing"><span>${ICON.plus}</span></a><a href="#leaders" data-r="leaders">${ICON.trophy}Top</a><a href="#me" data-r="me" id="metab">${ICON.user}You</a></nav>`);
   $('#ring').onclick = meSheet; $('#metab').onclick = e => { e.preventDefault(); meSheet(); };
@@ -123,7 +123,7 @@ function xp(n, el) { S.xp += n; save(); if (!el) return; const r = el.getBoundin
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
 addEventListener('hashchange', render);
 function render() {
-  const h = decodeURIComponent(location.hash.slice(1)) || 'feed';
+  const h = decodeURIComponent(location.hash.slice(1)) || 'cover';
   cleaners.forEach(f => { try { f(); } catch (e) { } }); cleaners = [];
   $$('video').forEach(v => v.pause()); $$('.scrim,.dr').forEach(x => x.remove());
   document.body.classList.remove('recmode', 'tool', 'reelmode');
@@ -134,6 +134,7 @@ function render() {
   else if (h === 'tools' || h.startsWith('tools-')) { r = 'tools'; toolsPage(h.slice(6)); }
   else if (h === 'leaders') { r = 'leaders'; leadersPage(); }
   else if (h === 'story') { r = 'story'; storyPage(); }
+  else if (h === 'cover') { r = 'cover'; coverPage(); }
   else if (h.startsWith('u-')) { r = 'leaders'; profilePage(h.slice(2)); }
   else if (h === 'me' || h === 'you') { r = 'leaders'; profilePage('You'); }
   else if (h === 'darkroom') { feedPage(); darkroom(); }
@@ -641,6 +642,24 @@ function meSheet() {
 }
 
 /* ================= CASE STUDY ================= */
+function coverPage() {
+  const hp = heroPost(), ha = hp && postAssets(hp)[0];
+  const TR = innerWidth < 900 ? 'trailer-phone.mp4' : 'trailer-laptop.mp4';
+  document.body.classList.add('covermode');
+  app.innerHTML = `<section class="cover" aria-label="About this entry">${ha ? dv(ha, { p: RM ? 100 : 0, lazy: false, dev: true, alt: '', bp: 'bp2/' + ha.o.src.split('/').pop() }) : ''}
+  <div class="cv-in"><span class="tag">AutoHDR UI/UX design challenge · by AJ</span>
+  <h1>Every photo develops.</h1>
+  <p>A live feed and tool pages for AutoHDR, built on one idea. A photo starts as a line drawing and develops into the real image: when the feed opens, while your result is being made, and in the darkroom, where each community rating develops a new post until it’s live.</p>
+  <div class="cv-links">
+    <a class="cv-card on" href="#feed"><span class="ic">${ICON.feed}</span><span><b>Prototype</b><small>Open the working site</small></span><i>${ICON.arrow || '→'}</i></a>
+    <button class="cv-card" id="cvt"><span class="ic">${ICON.play}</span><span><b>Trailer</b><small>One minute, recorded on the site</small></span><i>${ICON.play}</i></button>
+    <a class="cv-card" href="#story"><span class="ic">${ICON.lines}</span><span><b>Case study</b><small>The problem, the idea, what I left out</small></span><i>${ICON.arrow || '→'}</i></a>
+  </div>
+  <p class="cv-f">Try first: <a href="#tool-five-shot-sunlit-architecture-montage">a tool page</a> · <a href="#darkroom">the darkroom</a> · <a href="#leaders">the leaderboard</a></p></div></section>`;
+  const d = $('.cover .dv'); if (d && !RM) setTimeout(() => develop(d, 100, 3200), 250);
+  $('#cvt').onclick = () => { const s = sheet(`<div class="cv-vid"><video controls autoplay playsinline src="${TR}" poster="${M(BP('media/c03.jpg'))}"></video></div>`); s.classList.add('vidsheet'); };
+  cleaners.push(() => document.body.classList.remove('covermode'));
+}
 function storyPage() {
   const TRAILER = innerWidth < 900 ? 'trailer-phone.mp4' : 'trailer-laptop.mp4';
   const five = TOOL['five-shot-sunlit-architecture-montage'], c5 = A[five.creator];
