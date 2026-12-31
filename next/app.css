@@ -659,7 +659,8 @@ body.recmode .thead .lede,body.recmode .io{display:none}
   .wkslide{display:grid;place-items:center;padding:24px 16px;background:radial-gradient(120% 80% at 50% 0,rgba(48,212,241,.16),#000)}
   .wkslide::after{display:none}
   .wkslide .wk{width:100%;max-width:420px}
-  body.reelmode .bar{position:sticky;top:var(--top);z-index:6;margin:0 0 -62px;padding:10px 0;background:none;border:0}
+  body.reelmode .bar{position:fixed;top:var(--top);left:12px;right:12px;z-index:30;margin:0;padding:10px 0;background:none;border:0;pointer-events:none}
+  body.reelmode .bar>*{pointer-events:auto}
   body.reelmode .bar .seg,body.reelmode .bar .btn,body.reelmode .bar .sel{background:rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   body.reelmode .bar .sel{display:none}
   body.reelmode .active:empty{display:none}
