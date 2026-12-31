@@ -149,8 +149,8 @@ let F = { ...F0 };
 const hot = p => (likes(p) + rating(p) * 30 + recs(p) * 12) / Math.pow(age(p) + 2, 1.1);
 function feedList() {
   let ps = allPosts().filter(p => postAssets(p).length && !developing(p));
-  const isV = p => p.ty !== 'shoot' && postAssets(p)[0]?.v;
-  if (F.kind === 'shoot') ps = ps.filter(p => p.ty === 'shoot');
+  const isV = p => postAssets(p)[0]?.v && !(p.ty === 'shoot' && postAssets(p).length > 1 && !p.mine);
+  if (F.kind === 'shoot') ps = ps.filter(p => p.ty === 'shoot' && !isV(p) && postAssets(p).length > 1);
   else if (F.kind === 'photo') ps = ps.filter(p => p.ty !== 'shoot' && !isV(p));
   else if (F.kind === 'video') ps = ps.filter(isV);
   if (F.tool) ps = ps.filter(p => toolOf(p) === F.tool || (p.ty === 'shoot' && postAssets(p).some(a => a.t === F.tool)));
@@ -180,7 +180,7 @@ function feedPage() {
   <div class="active">${activeChips()}</div>
   <div class="${REEL() ? 'reel' : 'grid'}" id="grid"></div><div class="more" id="more"></div></div>`;
   $('#sort').value = F.sort;
-  $$('.seg [data-k]').forEach(b => b.onclick = () => { F.kind = b.dataset.k; feedPage(); });
+  $$('.seg [data-k]').forEach(b => b.onclick = () => { F.kind = b.dataset.k; feedPage(); if (REEL()) requestAnimationFrame(() => $('#grid .slide')?.scrollIntoView({ block: 'start' })); });
   $('#sort').onchange = e => { F.sort = e.target.value; fillGrid(true); };
   $('#fb').onclick = filterSheet;
   $$('.active [data-x]').forEach(b => b.onclick = () => { const k = b.dataset.x; F[k] = F0[k]; if (k === 'tool' && location.hash.startsWith('#examples-')) { history.replaceState(null, '', '#feed'); } feedPage(); });
@@ -215,6 +215,7 @@ function fillGrid(reset) {
   if (reset) shown = 18;
   if (!ps.length) { g.innerHTML = `<div class="empty" style="column-span:all"><h3>Nothing matches yet</h3><p>Try a longer time range or a lower rating.</p><button class="btn" style="margin-top:16px" id="clr">Clear filters</button></div>`; $('#clr').onclick = () => { F = { ...F0 }; go('feed'); }; $('#more').innerHTML = ''; return; }
   const reel = REEL();
+  if (reel && F.kind === 'all') { const k = ps.findIndex(p => p.ty === 'shoot' && postAssets(p).length > 1 && !postAssets(p)[0]?.v); if (k > 2) { const [sh] = ps.splice(k, 1); ps.splice(2, 0, sh); } }
   const items = ps.slice(0, shown).map((p, i) => reel ? slideHTML(p, i) : cardHTML(p, i));
   if (!F.tool && items.length > 4) items.splice(reel ? 6 : 3, 0, reel ? `<div class="slide wkslide">${weekHTML()}</div>` : weekHTML());
   if (reel) { const dq = trayList().filter(x => developing(x) && !x.mine && !S.rates[x.id]); dq.slice(0, Math.ceil(items.length / 4)).forEach((x, j) => items.splice(1 + j * 5, 0, slideHTML(x, 1 + j * 5, true))); if (!dq.length) items.splice(1, 0, doneSlide()); const mine = trayList().filter(x => x.mine && developing(x)).slice(0, 1); mine.forEach(x => items.unshift(slideHTML(x, 0, true))); }
@@ -557,7 +558,7 @@ function generate(t, c, sample) {
   }, RM ? 50 : 2500);
 }
 function publishSheet(t, res, sample) {
-  const shoot = sample?.s && SHOOT[sample.s];
+  const shoot = !res.v && sample?.s && SHOOT[sample.s];
   let which = 'one';
   const s = sheet(`<h2>Post to the live feed</h2><p class="mute" style="font-size:14px">It starts in the darkroom as a line drawing. Ten ratings from other photographers and it develops into the main feed.</p>
   <button class="opt on" data-w="one">${dv(res, { edge: false })}<span><b>Just this ${res.v ? 'video' : 'photo'}</b><span>${esc(t.name)}</span></span></button>
