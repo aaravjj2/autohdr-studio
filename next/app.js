@@ -674,6 +674,7 @@ function storyPage() {
   <p>Drop your photos in any order and tap two to swap them. Try the samples and each one develops from its line drawing into its slot. Then the result develops on the stage, ending on Post, Save and Share.</p>
   <h2>2. Getting noticed on day one</h2>
   <p>Big feeds reward people who already have followers. So every new post starts in <strong>the darkroom</strong>, a strip at the top of the live feed that every member sees first. Posts show as drawings. Each rating develops them 10%. At ten ratings they go live. First posts always go to the front.</p>
+  <p>On a phone the feed is one post per screen, and every post develops from its drawing as you arrive. Every fifth screen is a darkroom post you can rate right there, so getting new photographers seen is part of scrolling, not a separate chore. Your own new post sits first, with a Share button to bring in ratings.</p>
   <div class="loop"><div><b>Post</b>from any tool</div><div><b>Darkroom</b>starts as lines</div><div><b>Rated</b>by 10 members</div><div><b>Live</b>in the main feed</div><div><b>Recreated</b>friends post theirs</div></div>
   <p>Rating five a day is the daily habit, tracked by the ring in the header. It’s quick, it’s visual and it’s useful: your vote is what makes someone’s photo appear.</p>
   <h2>3. Why people stay for years</h2>
